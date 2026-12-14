@@ -2,6 +2,11 @@
 
 All notable changes to CamoMesh are recorded here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.13.0 (2026-12-14)
+
+- **Credit on screen**: "CamoMesh by Aaron Heysse" now shows at the foot of the side panel, beside
+  the About button, as the licence asks of any copy that others can use.
+
 ## 1.12.0 (2026-12-14)
 
 - **Colour depth for 0.6 mm nozzles**: a *Layers* choice under Colour depth gives each choice's depth
