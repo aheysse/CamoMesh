@@ -1,0 +1,5 @@
+# Text files are stored with LF line endings
+* text=auto eol=lf
+*.png binary
+*.3mf binary
+*.stl binary

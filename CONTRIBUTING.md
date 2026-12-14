@@ -1,0 +1,34 @@
+# Contributing
+
+Thanks for helping. CamoMesh is a static site with no build step and no packages.
+
+## Run and test
+
+```sh
+node tools/serve.mjs      # http://127.0.0.1:8765/
+npm test                  # the self-test (Node 18+)
+```
+
+Please run the self-test before sending a change, and try the change in a browser. If you change the
+paint encoding, also slice an exported file and compare it with `tools/gcodecheck.mjs`.
+
+## Rules of the project
+
+- **No network access.** The page must never send the user's model or settings anywhere. Keep the
+  Content Security Policy in `index.html` as strict as it is (`connect-src 'none'`), and do not add
+  analytics, CDNs, web fonts or remote resources.
+- **No dependencies.** Plain ES modules only; no npm packages and no build step.
+- **Original patterns only.** Do not add or imitate official, proprietary or trademarked
+  camouflage patterns, their artwork or their names.
+- **Real colour data only.** Filament colours must come from the maker's published values; record
+  the source in [NOTICE.md](NOTICE.md).
+- **Geometry is never changed.** Painting only adds paint attributes to the triangles.
+- Styles go in `css/app.css` (the CSP blocks inline style attributes); set styles from script through
+  `element.style`.
+- Each source file starts with the SPDX licence header used in the others.
+
+## Licence
+
+By contributing you agree that your contribution is licensed under this project's licence (see
+[LICENSE](LICENSE)), and you give Aaron Heysse permission to use, change and license it under other
+terms too, including commercial ones.

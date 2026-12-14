@@ -1,0 +1,5 @@
+tools/out/
+node_modules/
+*.log
+# pictures written by the render tools
+/*.png

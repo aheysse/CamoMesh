@@ -1,0 +1,179 @@
+# CamoMesh
+
+Paint camouflage patterns onto 3D-print models for multi-colour printing, entirely in the browser.
+
+Load an STL, OBJ or 3MF, pick a pattern, choose colours and filament numbers, and export a 3MF whose
+triangles carry colour paint in the format the colour-painting tools of Bambu Studio, OrcaSlicer and
+PrusaSlicer save (tested with Bambu Studio). Paint only the plate side (the face on the build plate,
+such as the top of a lid printed upside down) or the whole model.
+
+**Nothing is uploaded.** The page is static files: the model is read, painted and saved by JavaScript
+running on your own computer, and the page's Content Security Policy forbids it from connecting to
+any server (`connect-src 'none'`). There are no dependencies, CDNs, web fonts, cookies or analytics.
+
+## Contents
+
+- [Features](#features)
+- [Getting started](#getting-started)
+- [Using the result in a slicer](#using-the-result-in-a-slicer)
+- [How the paint is stored](#how-the-paint-is-stored)
+- [Development](#development)
+- [Hosting](#hosting)
+- [Patterns, names and trademarks](#patterns-names-and-trademarks)
+- [Contributing, security and licence](#contributing-security-and-licence)
+
+## Features
+
+- **12 original patterns:** Transitional, Alpine snow, Woodland, Arid three-colour, Rock chip,
+  Digital woodland, Digital desert, Urban blocks, Tiger stripe, Splinter, Dappled spots and
+  Brushstroke, each with several palettes and editable colours.
+- **Plate side or whole model.** Patterns are defined as 3D fields, so a whole model is painted
+  without seams. The plate side is painted from the same field in the bed plane, with a clean-up pass
+  that removes specks and slivers too thin to print.
+- **Controls** for size, rotation, edge detail, smallest feature and layout (seed), a live preview,
+  and per-colour amount and filament number.
+- **2 to 10 colours:** remove any colour but the base (down to 2), or add extra layers in the
+  pattern's own style, each on its own filament (up to 10). Each extra layer has its own noise, so
+  adding or removing one leaves the others as they were.
+- **Ready-made filament palettes:** every pattern has named combinations made only from Bambu Lab
+  PLA Matte or Polymaker Panchroma Matte colours, shown as palette cards (for example Transitional:
+  Desert, Darker brown, Bone base, Tan & bone, Sage, Stone, Khaki, Arid, Earth and Night). The
+  pattern's own colours and the *closest colours from any filament line* are offered too; the closest
+  match uses CIEDE2000 and prefers opaque filaments where the maker publishes TD.
+- **Arrangements:** for whatever colours are in use, up to 8 re-arrangements of which colour is the
+  base, the large shapes, the small shapes and the fine details. They keep a light base and a dark
+  detail colour, and each colour keeps its filament number. Every colour row says what it paints
+  (base, large blotches, branches and so on).
+- **Real filament colours:** 12 filament lines (Bambu Lab PLA Matte, PLA Basic, PLA Lite,
+  PLA Tough+, PETG HF, PETG Matte, PETG Basic and ASA; Polymaker Panchroma Matte, Panchroma PLA,
+  Panchroma Satin and PolyLite PLA). Click a colour swatch to pick any of them by hand.
+- **Sample models, made in code:** box lid and hex coaster (painted on the plate side), and a
+  rounded cube, sphere, dome, can, torus, ribbed grip and a lumpy rock (painted all over). Pick one
+  on the start screen or from the *Sample models* menu; it switches to the right painting mode.
+- **Inputs:** binary and ASCII STL, OBJ, and 3MF, including Bambu Studio, OrcaSlicer and
+  PrusaSlicer projects with several objects and plates (pick the object to paint).
+- **Outputs:** a new 3MF with the object, oriented as shown, to import into a slicer project; or,
+  for a 3MF project, the same project with paint added to the chosen object, keeping plates,
+  settings and every other file as they were.
+- **Place on face** and **Rotate** to put the model on the bed the way it will print.
+- Light and dark themes; settings can be saved to and loaded from a small JSON file.
+
+## Getting started
+
+The site must be served over HTTP, because browsers do not run module workers from `file://`. Any
+static file server works:
+
+```sh
+node tools/serve.mjs          # http://127.0.0.1:8765/  (Node 18+, no packages needed)
+# or
+python -m http.server 8765
+```
+
+Then open the address, drop a model on the page (or try a sample), pick a pattern and colours, and
+click **Export**.
+
+It needs a current browser with WebGL2, module workers and `CompressionStream` with `deflate-raw`:
+Chrome or Edge 103+, Firefox 114+, Safari 16.4+.
+
+## Using the result in a slicer
+
+- **Set up the filaments before importing a new 3MF.** The slicer needs at least as many filaments
+  as the highest filament number used, in that order. Bambu Studio drops imported paint for
+  filaments that do not exist yet. A painted *project* keeps its paint when it is opened; add any
+  missing filaments before slicing.
+- Faces that are not painted print with filament 1 in a new 3MF, or with the object's own filament
+  when the paint is written into a project.
+- **Bambu Studio / OrcaSlicer:** import the 3MF into a project with the filaments set up. The camo
+  appears in the colour painting tool, where it can be touched up.
+- **Plate side:** the colour goes a few layers deep; Bambu Studio's *Bottom paint penetration
+  layers* (process settings) sets how many.
+- **Whole model:** every layer needs filament changes, so prints take much longer and purge more.
+- Painted colour changes need a prime tower; move it if the slicer reports a conflict.
+
+## How the paint is stored
+
+The geometry is never changed. Each painted triangle gets a `paint_color` attribute (Bambu Studio
+and OrcaSlicer) and a `slic3rpe:mmu_segmentation` attribute (PrusaSlicer) holding a split tree: a
+triangle is either a leaf with a filament number or is split at edge midpoints into 2, 3 or 4
+children, written as hex nibbles. CamoMesh builds the tree adaptively: triangles are split until
+they are no bigger than the *smallest feature*, then split further only where the colour changes,
+down to the *paint detail* size, and uniform branches are merged again. When paint is written into
+an existing project, the project's own flavour of the attribute is used.
+
+## Development
+
+There is no build step and there are no packages; Node 18 or later runs the tools.
+
+| Path | What it is |
+| --- | --- |
+| `index.html`, `css/`, `assets/` | The page |
+| `js/app.js` | The page controller (UI only) |
+| `js/worker.js` | The web worker that loads, paints and saves models |
+| `js/viewer.js` | The WebGL2 viewer |
+| `js/core/` | Patterns, noise, paint encoding, mesh, STL/OBJ, 3MF and ZIP code, shared with the tools |
+| `js/combos.js`, `js/filaments.js` | Ready-made palettes and filament colours (`filaments.js` is generated) |
+| `js/samples.js` | The sample models |
+| `tools/` | Development server, self-test and checking tools; not needed to host the site |
+
+```sh
+npm test                                   # or: node tools/selftest.mjs [outdir]
+node tools/render-patterns.mjs             # every pattern on one PNG contact sheet
+node tools/render-combos.mjs bambu-pla-matte combos.png   # every palette card; checks colour names
+node tools/make-filaments.mjs <Bambu Studio's filaments_color_codes.json>   # regenerate js/filaments.js
+node tools/gcodecheck.mjs ...              # compare sliced G-code with the paint in a 3MF
+```
+
+The self-test decodes every code it writes and checks that the leaves tile each triangle exactly,
+re-reads the 3MF, checks that the sample models are closed solids, and writes test files.
+`--project file.3mf objectid slots` also paints into an existing project.
+
+Results with the Bambu Studio 02.09 command-line slicer, as the share of G-code paths matching the
+paint:
+
+| Case | Match |
+| --- | --- |
+| Plate side, box (plain 3MF imported into a 4-filament project) | 97.8 % |
+| Plate side, cylinder with sliver triangles (1-, 2- and 3-way splits) | 98.9 % |
+| Whole model, box | 100 % |
+| Whole model, cylinder | 95.9 % |
+| Paint written into a Bambu Studio project (plate side of a lid) | 97.9 % |
+| Five colours written into a 7-filament Bambu Studio project | 98.2 % |
+
+The rest is the outer wall next to unpainted side faces, which prints in the body colour, as
+expected. Up to 10 colours are written and decoded by the self-test; filaments 6 to 10 use the same
+code form as 3 to 5, which the slices above cover. OrcaSlicer reads the same `paint_color` attribute
+as Bambu Studio but has not been tested, and neither has PrusaSlicer's handling of the
+`slic3rpe:mmu_segmentation` data.
+
+## Hosting
+
+Upload the folder to any static host (GitHub Pages, Netlify, Cloudflare Pages or a plain web
+server). `index.html`, `css/`, `js/`, `assets/` and `LICENSE` are the site; `tools/` is only for
+development and can be left out. All paths are relative, so it also works from a sub-folder.
+
+A copy hosted by anyone else, or a service that runs CamoMesh for others, must be noncommercial (no
+ads, affiliate links, fees or sales) and must show the credit "CamoMesh by Aaron Heysse" where its
+users can see it. A hosted copy must also include `LICENSE`.
+
+## Patterns, names and trademarks
+
+Every pattern is an original procedural design generated from seeded noise. The pattern names
+describe general styles; they are not the names of official, proprietary or trademarked camouflage,
+and no existing pattern artwork is used.
+
+Bambu Lab, Bambu Studio, Polymaker, Panchroma, PolyLite, OrcaSlicer and PrusaSlicer are trademarks
+of their respective owners and are named only to describe compatibility and colours. CamoMesh is not
+affiliated with or endorsed by any of them. Filament colours are the values the makers publish;
+colours on a screen are approximate. See [NOTICE.md](NOTICE.md) for the sources.
+
+## Contributing, security and licence
+
+- [CONTRIBUTING.md](CONTRIBUTING.md): how to run and test changes, and the project's rules.
+- [SECURITY.md](SECURITY.md): how to report a vulnerability.
+- [CHANGELOG.md](CHANGELOG.md): what changed in each version.
+- Licence: the PolyForm Noncommercial License 1.0.0 with two additional terms, see [LICENSE](LICENSE).
+  Anyone may use CamoMesh to paint models and sell the prints and the painted files, though not to
+  run a commercial website, app or service where others paint models with it. Nobody else may sell
+  CamoMesh or a changed version of it, or host it with ads or affiliate links, and any copy that
+  others can use, directly or through a service, must show the credit "CamoMesh by Aaron Heysse".
+  Third-party notices are in [NOTICE.md](NOTICE.md).
