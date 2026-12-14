@@ -10,7 +10,7 @@ import { nearestColorName, lab, labDist } from './colornames.js';
 import { FILAMENT_LINES, LINE_BY_ID } from './filaments.js';
 import { COMBOS, EXTRA_ORDER } from './combos.js';
 
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 const STORE = 'camomesh.settings.v1';
 const $ = (id) => document.getElementById(id);
 const fmtInt = (n) => Math.round(n).toLocaleString('en-US').replace(/,/g, ' ');

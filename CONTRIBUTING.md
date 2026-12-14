@@ -27,6 +27,18 @@ paint encoding, also slice an exported file and compare it with `tools/gcodechec
   `element.style`.
 - Each source file starts with the SPDX licence header used in the others.
 
+## Versions
+
+CamoMesh uses [Semantic Versioning](https://semver.org/). Every change a user can see gets a new
+version in the same commit:
+
+- **Patch** (1.1.0 to 1.1.1): a fix that changes no setting or saved result on purpose.
+- **Minor** (1.1.x to 1.2.0): a new feature, or a change to how a pattern looks.
+- **Major** (1.x to 2.0.0): a change that breaks saved settings files or exported projects.
+
+Set the new version in `js/app.js` (`VERSION`), `index.html` (the header), `package.json` and a new
+section of [CHANGELOG.md](CHANGELOG.md) with the date, then tag the commit `vX.Y.Z`.
+
 ## Licence
 
 By contributing you agree that your contribution is licensed under this project's licence (see
