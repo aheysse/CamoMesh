@@ -7,6 +7,7 @@ import { makeLabeler, PATTERN_BY_ID, PATTERNS } from './patterns.js';
 import { surfaceSamples, plateRaster, encodePaint } from './paint.js';
 import { plateFaces, bbox, faceInfo } from './mesh.js';
 import { faceAdapter } from './tasks.js';
+import { borderChains, recutPlate } from './recut.js';
 
 // a job is shared between helper workers only when it is big enough to gain from it
 const MIN_POOL_PIXELS = 120000;       // plate side: grid pixels
@@ -22,13 +23,17 @@ export const DEFAULTS = {
   minFeature: 1.2,      // mm: thinnest pattern feature kept
   resolution: 0.3,      // mm: finest paint detail written to the file
   mode: 'plate',        // 'plate' | 'whole'
+  recut: true,          // plate side: cut the faces along the colour borders when exporting
+  recutPreview: false,  // ... and in the preview
   colors: null,         // [{ name, hex, amount, slot }]
 };
 
 /**
  * settings: see DEFAULTS. quality: 'export' uses settings.resolution, 'preview' a coarser one.
  * pool: a PaintPool (or anything with the same exec()) to share the work between helpers;
- * minWork: 0 makes every job use it (for tests). Returns { codes, display, stats, plate }.
+ * minWork: 0 makes every job use it (for tests). Returns { codes, display, stats, plate }, plus
+ * mesh and parent when the plate faces were cut along the colour borders: then codes belong to the
+ * triangles of mesh, and parent gives each one's triangle in the mesh that came in.
  */
 export async function paintJob(mesh, settings, { quality = 'export', display = false, tick, pool = null, minWork } = {}) {
   const entry = PATTERN_BY_ID[settings.pattern] || PATTERNS[0];
@@ -66,7 +71,14 @@ export async function paintJob(mesh, settings, { quality = 'export', display = f
       fill: pool ? (grid, t) => fillInPieces(pool, share, grid, t, minPixels) : null,
       shares: pool ? (lab, n, W, H, r) => sharesInPieces(pool, lab, n, W, H, r, minPixels) : null,
     }, step(0, 0.5));
-    if (pool) {
+    if (quality === 'export' ? s.recut !== false : s.recutPreview === true) {
+      // smooth borders: cut the plate faces along the outlines of the colours (straight-edged
+      // patterns keep their corners: no smoothing, only the grid's steps are straightened)
+      const border = borderChains(raster, labeler.crisp ? { smooth: 0, tol: 0.75 * raster.h } : {});
+      const cut = recutPlate(mesh, select, border, raster.lookup);
+      if (cut) out = cutPaint(cut, slots, display);
+    }
+    if (!out && pool) {
       const { x0, y0, h, W, H, data } = raster;
       out = await paintInPieces(pool, mesh, { raster: { x0, y0, h, W, H, data }, slots, res, coarse, display }, step(0.5, 1),
         minWork ?? MIN_POOL_WORK, select);
@@ -194,4 +206,40 @@ async function paintInPieces(pool, mesh, share, tick, minWork, select = null) {
     display = { positions, states, overflow };
   }
   return { codes, display, stats: { leaves, areaByState: Array.from(area) } };
+}
+
+const HEX = '0123456789ABCDEF';
+/** The paint code of a whole triangle in one state (filament number; 0 = the object's own). */
+export const leafCode = (state) => (state < 3 ? HEX[state << 2] : HEX[state - 3] + 'C');
+
+/** Codes, preview and areas for a mesh whose plate faces were cut along the colour borders. */
+function cutPaint(cut, slots, display) {
+  const P = cut.positions, I = cut.indices, n = I.length / 3;
+  const codes = new Array(n);
+  const area = new Array(20).fill(0);
+  let leaves = 0;
+  const cap = Math.min(n, DISPLAY_MAX);
+  const dp = display ? new Float32Array(cap * 9) : null, ds = display ? new Uint8Array(cap) : null;
+  for (let t = 0; t < n; t++) {
+    const lab = cut.label[t];
+    const st = lab >= 0 ? slots[lab] : 0;
+    codes[t] = lab >= 0 ? leafCode(st) : '';
+    if (lab >= 0) {
+      const a = 3 * I[3 * t], b = 3 * I[3 * t + 1], c = 3 * I[3 * t + 2];
+      const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
+      area[st] += 0.5 * Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx);
+      leaves++;
+    }
+    if (display && t < cap) {
+      for (let k = 0; k < 3; k++) { const v = 3 * I[3 * t + k]; dp[t * 9 + k * 3] = P[v]; dp[t * 9 + k * 3 + 1] = P[v + 1]; dp[t * 9 + k * 3 + 2] = P[v + 2]; }
+      ds[t] = st;
+    }
+  }
+  return {
+    codes,
+    display: display ? { positions: dp, states: ds, overflow: n > cap } : null,
+    stats: { leaves, areaByState: area, cutTriangles: n, cutAdded: cut.added },
+    mesh: { positions: P, indices: I },
+    parent: cut.parent,
+  };
 }

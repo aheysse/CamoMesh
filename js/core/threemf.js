@@ -5,6 +5,7 @@
 // OrcaSlicer and PrusaSlicer) and writing, with per-triangle colour paint.
 import { readZip, entryText, writeZip } from './zip.js';
 import { parseMatrix, mulAffine, IDENTITY, formatMatrix } from './mesh.js';
+import { codeStates } from './projectfil.js';
 
 const UNIT_SCALE = { micron: 0.001, millimeter: 1, centimeter: 10, inch: 25.4, foot: 304.8, meter: 1000 };
 const attr = (s, name) => {
@@ -78,8 +79,8 @@ function parseMesh(text, obj, scale) {
 }
 
 function parseBambuModelSettings(text) {
-  const names = new Map(), parts = new Map(), plates = new Map(), extruders = new Map();
-  if (!text) return { names, parts, plates, extruders };
+  const names = new Map(), parts = new Map(), plates = new Map(), extruders = new Map(), slots = new Map();
+  if (!text) return { names, parts, plates, extruders, slots };
   for (const m of text.matchAll(/<object\s+id="([^"]+)"\s*>([\s\S]*?)<\/object>/g)) {
     const oid = m[1];
     const n = /<metadata\s+key="name"\s+value="([^"]*)"/.exec(m[2]);
@@ -88,6 +89,12 @@ function parseBambuModelSettings(text) {
     const head = m[2].split(/<(?:part|volume)\b/)[0];
     const ex = /<metadata\s+(?:type="object"\s+)?key="extruder"\s+value="(\d+)"/.exec(head);
     if (ex && +ex[1] > 0) extruders.set(oid, +ex[1]);
+    // every filament the object's settings name: its own, its parts', and walls, infill or supports set apart
+    const used = new Set([ex && +ex[1] > 0 ? +ex[1] : 1]);
+    for (const f of m[2].matchAll(/<metadata\s+(?:type="\w+"\s+)?key="(extruder|wall_filament|sparse_infill_filament|solid_infill_filament|support_filament|support_interface_filament)"\s+value="(\d+)"/g)) {
+      if (+f[2] > 0) used.add(+f[2]);
+    }
+    slots.set(oid, used);
     for (const p of m[2].matchAll(/<part\s+id="([^"]+)"(?:\s+subtype="([^"]*)")?[^>]*>([\s\S]*?)<\/part>/g)) {
       const pn = /<metadata\s+key="name"\s+value="([^"]*)"/.exec(p[3]);
       parts.set(oid + ':' + p[1], { subtype: p[2] || 'normal_part', name: pn ? xmlUnescape(pn[1]) : '' });
@@ -97,7 +104,7 @@ function parseBambuModelSettings(text) {
     const id = /key="plater_id"\s+value="(\d+)"/.exec(m[1]);
     for (const o of m[1].matchAll(/key="object_id"\s+value="(\d+)"/g)) if (id) plates.set(o[1], +id[1]);
   }
-  return { names, parts, plates, extruders };
+  return { names, parts, plates, extruders, slots };
 }
 
 /**
@@ -137,11 +144,16 @@ export async function read3MF(buffer) {
     : /prusa|slic3r/.test(app) || 'slic3rpe:Version3mf' in rootModel.meta ? 'prusa' : 'generic';
 
   const settingsEntry = byName.get('Metadata/model_settings.config') || byName.get('Metadata/Slic3r_PE_model.config');
-  const bambu = parseBambuModelSettings(settingsEntry ? await entryText(settingsEntry) : '');
-  let filamentColours = null;
+  const modelSettingsText = settingsEntry ? await entryText(settingsEntry) : '';
+  const bambu = parseBambuModelSettings(modelSettingsText);
+  let filamentColours = null, projectSettings = null, projectSettingsText = null;
   const ps = byName.get('Metadata/project_settings.config');
   if (ps) {
-    try { filamentColours = JSON.parse(await entryText(ps)).filament_colour || null; } catch { /* not JSON */ }
+    try {
+      projectSettingsText = await entryText(ps);
+      projectSettings = JSON.parse(projectSettingsText);
+      filamentColours = Array.isArray(projectSettings.filament_colour) ? projectSettings.filament_colour : null;
+    } catch { /* not JSON */ }
   }
   const prusaCfg = byName.get('Metadata/Slic3r_PE.config');
   if (!filamentColours && prusaCfg) {
@@ -189,7 +201,30 @@ export async function read3MF(buffer) {
     });
   }
   if (!objects.length) throw new Error('This 3MF has no printable objects in its build.');
-  return { kind: '3mf', entries, root, texts, models, parts, objects, flavour, filamentColours, unit: rootModel.unit };
+  // the project's filaments, and which of them each object uses (settings and existing paint)
+  let filaments = null;
+  if (projectSettings && filamentColours && filamentColours.length) {
+    const users = objects.map((o) => {
+      const used = new Set(bambu.slots.get(o.objectid) || [o.extruder]);
+      for (const ins of o.instances) {
+        const part = parts.get(ins.partKey);
+        const obj = models.get(part.path).objects.get(part.id);
+        const body = texts.get(part.path).slice(obj.bodyStart, obj.bodyEnd);
+        const states = new Set();
+        for (const m of body.matchAll(/\bpaint_color="([^"]*)"/g)) codeStates(m[1], states);
+        for (const st of states) used.add(st === 0 ? o.extruder : st);
+      }
+      return [...used].sort((a, b) => a - b);
+    });
+    const supports = ['support_filament', 'support_interface_filament'].map((k) => +projectSettings[k] || 0).filter((x) => x > 0);
+    filaments = {
+      count: filamentColours.length, colours: filamentColours.slice(),
+      presets: Array.isArray(projectSettings.filament_settings_id) ? projectSettings.filament_settings_id.slice() : [],
+      users, names: objects.map((o) => o.name), ids: objects.map((o) => o.objectid), supports,
+    };
+  }
+  return { kind: '3mf', entries, root, texts, models, parts, objects, flavour, filamentColours, projectSettings, projectSettingsText,
+    modelSettingsText: settingsEntry && settingsEntry.name === 'Metadata/model_settings.config' ? modelSettingsText : null, filaments, unit: rootModel.unit };
 }
 
 /** Existing colour paint of one part: per-triangle codes ('' where unpainted). */
@@ -300,38 +335,134 @@ export async function write3MF(objects, { title = 'Camo model', style = 'both', 
  * and '' means "remove paint").
  */
 export async function injectPaint(pkg, paintByPart, onProgress) {
+  return writeProject(pkg, { paintByPart }, onProgress);
+}
+
+const PAINT_ATTRS = /\s+(?:paint_color|slic3rpe:mmu_segmentation)\s*=\s*"[^"]*"/g;
+
+/**
+ * Write paint, changed meshes and settings files into an existing 3MF package, leaving everything
+ * else as it was.
+ * paintByPart: Map(partKey -> per-triangle codes; null = leave as is, '' = remove paint).
+ * meshByPart: Map(partKey -> { positions (mm, in the part's own coordinates: its old vertices first,
+ *   unchanged, then the new ones), indices, parent (the old triangle each one is part of), codes }).
+ *   A triangle that is still its old self keeps its tag; the pieces of a cut one keep its other
+ *   attributes where they apply to the whole triangle.
+ * files: Map(entry name -> text) replacing whole entries (settings).
+ */
+export async function writeProject(pkg, { paintByPart = new Map(), meshByPart = new Map(), files = new Map() } = {}, onProgress) {
   const style = pkg.flavour === 'bambu' ? 'bambu' : pkg.flavour === 'prusa' ? 'prusa' : 'both';
+  const scale = UNIT_SCALE[pkg.unit] ?? 1;
   const byPath = new Map();
-  for (const [key, codes] of paintByPart) {
+  const add = (key, item) => {
     const part = pkg.parts.get(key);
     if (!byPath.has(part.path)) byPath.set(part.path, []);
-    byPath.get(part.path).push({ part, codes });
-  }
+    byPath.get(part.path).push({ part, ...item });
+  };
+  for (const [key, codes] of paintByPart) if (!meshByPart.has(key)) add(key, { codes });
+  for (const [key, mesh] of meshByPart) add(key, { mesh });
   const changed = new Map();
   for (const [path, list] of byPath) {
     const text = pkg.texts.get(path);
     const model = pkg.models.get(path);
-    const spans = list.map(({ part, codes }) => ({ obj: model.objects.get(part.id), codes }))
-      .sort((a, b) => a.obj.bodyStart - b.obj.bodyStart);
+    const spans = list.map((x) => ({ ...x, obj: model.objects.get(x.part.id) })).sort((a, b) => a.obj.bodyStart - b.obj.bodyStart);
     const out = [];
     let cursor = 0;
-    for (const { obj, codes } of spans) {
-      const body = text.slice(obj.bodyStart, obj.bodyEnd);
-      let t = 0;
-      // the same tags parseMesh reads: <triangle .../> or <triangle ...></triangle>
-      const nb = body.replace(/<triangle\b([^>]*?)\s*(\/?)>/g, (whole, attrs, slash) => {
-        const code = codes[t++];
-        if (code === null || code === undefined) return whole;
-        const clean = attrs.replace(/\s+(?:paint_color|slic3rpe:mmu_segmentation)\s*=\s*"[^"]*"/g, '');
-        return `<triangle${clean}${paintAttrs(code, style)}${slash}>`;
-      });
-      if (t !== codes.length) throw new Error(`Object ${obj.id} has ${t} triangles but ${codes.length} paint codes.`);
-      out.push(text.slice(cursor, obj.bodyStart), nb);
-      cursor = obj.bodyEnd;
+    for (const sp of spans) {
+      const body = text.slice(sp.obj.bodyStart, sp.obj.bodyEnd);
+      out.push(text.slice(cursor, sp.obj.bodyStart), sp.mesh ? meshBody(body, sp.mesh, style, scale, sp.obj.id) : paintBody(body, sp.codes, style, sp.obj.id));
+      cursor = sp.obj.bodyEnd;
     }
     out.push(text.slice(cursor));
     changed.set(path, encodePieces(out));
   }
-  const files = pkg.entries.map((e) => (changed.has(e.name) ? { name: e.name, data: changed.get(e.name) } : { name: e.name, entry: e }));
-  return writeZip(files, onProgress);
+  // Bambu Studio keeps each part's triangle count in its model settings
+  const MS = 'Metadata/model_settings.config';
+  if (meshByPart.size && (files.has(MS) || pkg.modelSettingsText)) {
+    files = new Map(files);
+    files.set(MS, setFaceCounts(files.has(MS) ? files.get(MS) : pkg.modelSettingsText, pkg, meshByPart));
+  }
+  for (const [name, data] of files) changed.set(name, typeof data === 'string' ? new TextEncoder().encode(data) : data);
+  const out = pkg.entries.map((e) => (changed.has(e.name) ? { name: e.name, data: changed.get(e.name) } : { name: e.name, entry: e }));
+  return writeZip(out, onProgress);
+}
+
+function paintBody(body, codes, style, id) {
+  let t = 0;
+  // the same tags parseMesh reads: <triangle .../> or <triangle ...></triangle>
+  const nb = body.replace(/<triangle\b([^>]*?)\s*(\/?)>/g, (whole, attrs, slash) => {
+    const code = codes[t++];
+    if (code === null || code === undefined) return whole;
+    return `<triangle${attrs.replace(PAINT_ATTRS, '')}${paintAttrs(code, style)}${slash}>`;
+  });
+  if (t !== codes.length) throw new Error(`Object ${id} has ${t} triangles but ${codes.length} paint codes.`);
+  return nb;
+}
+
+function meshBody(body, mesh, style, scale, id) {
+  const vs = body.indexOf('<vertices'), ve = body.indexOf('</vertices>');
+  const ts = body.indexOf('<triangles'), te = body.indexOf('</triangles>');
+  if (vs < 0 || ve < vs || ts < ve || te < ts) throw new Error(`Object ${id} has no mesh to replace.`);
+  const oldV = [...body.slice(vs, ve).matchAll(/<vertex\b([^>]*?)\s*\/?>/g)].map((m) => m[1]);
+  const oldT = [...body.slice(ts, te).matchAll(/<triangle\b([^>]*?)\s*\/?>/g)].map((m) => m[1]);
+  const ind = (/\n([ \t]*)<vertex\b/.exec(body.slice(vs, ve)) || [null, '     '])[1];
+  const indT = (/\n([ \t]*)<triangle\b/.exec(body.slice(ts, te)) || [null, ind])[1];
+  const P = mesh.positions, I = mesh.indices;
+  const p = ['<vertices>'];
+  for (const a of oldV) p.push(`\n${ind}<vertex${a}/>`);
+  for (let v = oldV.length; v < P.length / 3; v++) {
+    p.push(`\n${ind}<vertex x="${fmt(P[3 * v] / scale)}" y="${fmt(P[3 * v + 1] / scale)}" z="${fmt(P[3 * v + 2] / scale)}"/>`);
+  }
+  p.push(`\n${ind.slice(1)}</vertices>\n${ind.slice(1)}<triangles>`);
+  const corners = (a) => [/\bv1="(\d+)"/, /\bv2="(\d+)"/, /\bv3="(\d+)"/].map((re) => +(re.exec(a) || [0, -1])[1]);
+  for (let t = 0; t < I.length / 3; t++) {
+    const a = oldT[mesh.parent[t]];
+    if (a === undefined) throw new Error(`Object ${id}: a new triangle has no old one.`);
+    const code = mesh.codes[t];
+    const c = corners(a);
+    let attrs;
+    if (c[0] === I[3 * t] && c[1] === I[3 * t + 1] && c[2] === I[3 * t + 2]) {
+      attrs = code === null || code === undefined ? a : a.replace(PAINT_ATTRS, '') + paintAttrs(code, style);
+    } else {
+      // a piece of a cut triangle: its own corners, and the old triangle's attributes that fit a piece
+      const keep = [];
+      for (const m of a.matchAll(/([\w:]+)\s*=\s*"([^"]*)"/g)) {
+        const name = m[1];
+        if (/^(?:v1|v2|v3|p2|p3)$/.test(name)) continue;
+        if (name === 'paint_color' || name === 'slic3rpe:mmu_segmentation') { if (code === null || code === undefined) { if (m[2].length <= 2) keep.push(m[0]); } continue; }
+        if (/^paint_|^slic3rpe:custom_/.test(name) && m[2].length > 2) continue;   // a split tree: it fits the old triangle only
+        keep.push(m[0]);
+      }
+      attrs = ` v1="${I[3 * t]}" v2="${I[3 * t + 1]}" v3="${I[3 * t + 2]}"${keep.length ? ' ' + keep.join(' ') : ''}${code ? paintAttrs(code, style) : ''}`;
+    }
+    p.push(`\n${indT}<triangle${attrs}/>`);
+  }
+  p.push(`\n${indT.slice(1)}</triangles>`);
+  return body.slice(0, vs) + p.join('') + body.slice(te + '</triangles>'.length);
+}
+
+function setFaceCounts(ms, pkg, meshByPart) {
+  const done = new Set();
+  for (const o of pkg.objects) {
+    if (done.has(o.objectid)) continue;
+    done.add(o.objectid);
+    const changes = new Map();
+    let delta = 0;
+    for (const ins of o.instances) {
+      const m = meshByPart.get(ins.partKey);
+      if (!m || changes.has(ins.partKey)) continue;
+      const part = pkg.parts.get(ins.partKey);
+      changes.set(ins.partKey, { id: part.id, n: m.indices.length / 3 });
+      delta += m.indices.length / 3 - part.indices.length / 3;
+    }
+    if (!changes.size) continue;
+    ms = ms.replace(new RegExp(`(<object\\s+id="${o.objectid}"\\s*>)([\\s\\S]*?)(</object>)`), (all, a, body, c) => {
+      let nb = body.replace(/(<metadata\s+face_count=")(\d+)(")/, (x, q, n, r) => q + (+n + delta) + r);
+      for (const ch of changes.values()) {
+        nb = nb.replace(new RegExp(`(<part\\s+id="${ch.id}"[^>]*>[\\s\\S]*?<mesh_stat\\s+face_count=")(\\d+)(")`), (x, q, n, r) => q + ch.n + r);
+      }
+      return a + nb + c;
+    });
+  }
+  return ms;
 }

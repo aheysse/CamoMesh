@@ -2,6 +2,23 @@
 
 All notable changes to CamoMesh are recorded here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.7.0 (2026-12-14)
+
+- **Smooth borders** on the plate side, on by default: the plate face is cut into new triangles
+  along smoothed colour borders and each new triangle gets one colour, so borders are smooth curves
+  in the slicer instead of 0.3 mm steps (straight-edged patterns keep their corners). The model's
+  shape is unchanged and the mesh stays closed. It also slices better: a Bambu Studio test lid went
+  from 3 h 43 min to 3 h 03 min, with half the G-code. *Smooth borders* turns it off, and *Smooth
+  borders in the preview* shows it in the 3D view.
+- **Filaments set up when painting into a project** (Bambu Studio, OrcaSlicer). Before, the project
+  kept its own filament colours, so the camo could show in the project's greys. Now a filament that
+  already has a camo colour is used as it is, one that only the painted object uses is recoloured,
+  and one that other objects use is left alone while that colour gets a new filament, copied from
+  one of the same material where the project has one (so a PLA Basic filament can become PLA Matte).
+  The painted object moves to the new filament when its own is shared. The export summary lists the
+  filaments; checked by slicing a Bambu Studio 02.01 A1 project and an 02.09 X2D project.
+- PrusaSlicer projects are still painted without cutting the plate face.
+
 ## 1.6.1 (2026-12-14)
 
 - **Polymaker Panchroma Matte Woodland "Jungle"** looked the same as "Classic": the two differed

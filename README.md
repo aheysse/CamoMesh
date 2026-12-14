@@ -79,6 +79,16 @@ Transitional in other palettes:
 - **Plate side or whole model.** Patterns are defined as 3D fields, so a whole model is painted
   without seams. The plate side is painted from the same field in the bed plane, with a clean-up pass
   that removes specks and slivers too thin to print.
+- **Smooth borders** on the plate side: the plate face is cut into new triangles along smoothed
+  colour borders, each painted one colour, so the borders are curves in the slicer instead of fine
+  steps. The model's shape is unchanged. It also slices better: a test lid printed in 3 h 03 min
+  instead of 3 h 43 min, with half the G-code, because the slicer no longer follows thousands of
+  tiny steps. A setting turns it off; another shows it in the preview.
+- **Filaments set up in projects:** paint written into a Bambu Studio or OrcaSlicer project comes
+  with its filaments. A filament that already has a camo colour is used as it is; one that only the
+  painted object uses is recoloured; one that other objects use is left alone, and that colour gets
+  a new filament, copied from a filament of the same material (PLA Matte, for example) where the
+  project has one.
 - **Controls** for size, rotation, edge detail, smallest feature and layout (seed), a live preview,
   and per-colour amount and filament number.
 - **2 to 10 colours:** remove any colour but the base (down to 2), or add extra layers in the
@@ -135,10 +145,12 @@ use at most N cores, or `?threads=1` to paint without helpers.
 
 ## Using the result in a slicer
 
+- **Painting into a project** (Bambu Studio or OrcaSlicer) sets up the filaments for you: the export
+  summary lists which ones were recoloured or added. If the project has no filament of a colour's
+  material to copy, the summary says which filament to switch in the slicer.
 - **Set up the filaments before importing a new 3MF.** The slicer needs at least as many filaments
   as the highest filament number used, in that order. Bambu Studio drops imported paint for
-  filaments that do not exist yet. A painted *project* keeps its paint when it is opened; add any
-  missing filaments before slicing.
+  filaments that do not exist yet.
 - Faces that are not painted print with filament 1 in a new 3MF, or with the object's own filament
   when the paint is written into a project.
 - **Bambu Studio / OrcaSlicer:** import the 3MF into a project with the filaments set up. The camo
@@ -146,17 +158,28 @@ use at most N cores, or `?threads=1` to paint without helpers.
 - **Plate side:** the colour goes a few layers deep; Bambu Studio's *Bottom paint penetration
   layers* (process settings) sets how many.
 - **Whole model:** every layer needs filament changes, so prints take much longer and purge more.
-- Painted colour changes need a prime tower; move it if the slicer reports a conflict.
+- Painted colour changes need a prime tower. A plate that printed in one colour before has none, and
+  the slicer's default spot may be on top of the model or off the bed: drag the tower to a free spot
+  if the slicer reports a conflict.
 
 ## How the paint is stored
 
-The geometry is never changed. Each painted triangle gets a `paint_color` attribute (Bambu Studio
-and OrcaSlicer) and a `slic3rpe:mmu_segmentation` attribute (PrusaSlicer) holding a split tree: a
-triangle is either a leaf with a filament number or is split at edge midpoints into 2, 3 or 4
-children, written as hex nibbles. CamoMesh builds the tree adaptively: triangles are split until
-they are no bigger than the *smallest feature*, then split further only where the colour changes,
-down to the *paint detail* size, and uniform branches are merged again. When paint is written into
-an existing project, the project's own flavour of the attribute is used.
+Each painted triangle gets a `paint_color` attribute (Bambu Studio and OrcaSlicer) and a
+`slic3rpe:mmu_segmentation` attribute (PrusaSlicer) holding a split tree: a triangle is either a leaf
+with a filament number or is split at edge midpoints into 2, 3 or 4 children, written as hex
+nibbles. When paint is written into an existing project, the project's own flavour of the attribute
+is used.
+
+- **Smooth borders** (plate side, on by default): the borders between the colours of the cleaned
+  grid are traced, smoothed (corners kept for the straight-edged patterns) and cut into the plate
+  faces with a constrained Delaunay triangulation of each face. Every new triangle is a single leaf.
+  Faces that share an edge with the plate are split where a border meets that edge, so the mesh stays
+  closed, and points closer than 0.0001 mm to a corner or edge snap onto it, so no hair-thin slivers
+  are made. The shape is unchanged; only the triangulation of those faces is.
+- **Paint only** (whole model, or with smooth borders off): the geometry is not changed. CamoMesh
+  builds the trees adaptively: triangles are split until they are no bigger than the *smallest
+  feature*, then further only where the colour changes, down to the *paint detail* size, and uniform
+  branches are merged again. A split tree can only cut at edge midpoints, so borders are fine steps.
 
 ## Development
 
@@ -170,6 +193,8 @@ There is no build step and there are no packages; Node 18 or later runs the tool
 | `js/paintpool.js`, `js/painthelper.js` | Helper workers that share big painting jobs between CPU cores |
 | `js/viewer.js` | The WebGL2 viewer |
 | `js/core/` | Patterns, noise, paint encoding, mesh, STL/OBJ, 3MF and ZIP code, shared with the tools |
+| `js/core/recut.js` | Smooth borders: traces and smooths the colour borders and cuts the plate faces along them |
+| `js/core/projectfil.js` | Sets up a project's filaments for the camo colours (recolour, reuse or add) |
 | `js/combos.js`, `js/filaments.js` | Ready-made palettes and filament colours (`filaments.js` is generated) |
 | `js/samples.js` | The sample models |
 | `tools/` | Development server, self-test and checking tools; not needed to host the site |
@@ -200,6 +225,8 @@ paint:
 | Whole model, cylinder | 95.9 % |
 | Paint written into a Bambu Studio project (plate side of a lid) | 97.9 % |
 | Five colours written into a 7-filament Bambu Studio project | 98.2 % |
+| Smooth borders written into a Bambu Studio 02.01 A1 project, 3 filaments added | 97.5 % |
+| Smooth borders written into a Bambu Studio 02.09 X2D project, 2 filaments reused, 2 added | 98.2 % |
 
 The rest is the outer wall next to unpainted side faces, which prints in the body colour, as
 expected. Up to 10 colours are written and decoded by the self-test; filaments 6 to 10 use the same

@@ -401,6 +401,8 @@ button.addcolor { flex: 1; border-style: dashed; color: var(--accent); font-weig
 
 /* sliders */
 .slider { display: grid; grid-template-columns: 118px 1fr 62px; gap: 10px; align-items: center; margin: 6px 0; }
+.opts { display: flex; flex-direction: column; gap: 4px; margin: 8px 0 10px; font-size: 13px; }
+.opts .check input:disabled + * , .opts .check:has(input:disabled) { opacity: .55; cursor: default; }
 .slider label { font-size: 13px; }
 .slider output { font-size: 12.5px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
 .seedbox { display: flex; gap: 6px; }

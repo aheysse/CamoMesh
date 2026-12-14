@@ -193,3 +193,16 @@ export function rayCast(mesh, ox, oy, oz, dx, dy, dz) {
   }
   return face < 0 ? null : { t: best, face };
 }
+
+/** The inverse of an affine matrix (row-vector form). */
+export function invertAffine(m) {
+  const [a, b, c, d, e, f, g, h, i] = m;
+  const det = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
+  const r = [
+    (e * i - f * h) / det, -(b * i - c * h) / det, (b * f - c * e) / det,
+    -(d * i - f * g) / det, (a * i - c * g) / det, -(a * f - c * d) / det,
+    (d * h - e * g) / det, -(a * h - b * g) / det, (a * e - b * d) / det,
+  ];
+  const tx = m[9], ty = m[10], tz = m[11];
+  return [...r, -(tx * r[0] + ty * r[3] + tz * r[6]), -(tx * r[1] + ty * r[4] + tz * r[7]), -(tx * r[2] + ty * r[5] + tz * r[8])];
+}

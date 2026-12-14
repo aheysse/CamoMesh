@@ -10,8 +10,9 @@ import { nearestColorName, lab, labDist } from './colornames.js';
 import { FILAMENT_LINES, LINE_BY_ID } from './filaments.js';
 import { COMBOS, EXTRA_ORDER, SOURCE_LABELS, comboColor } from './combos.js';
 import { startHelpers } from './paintpool.js';
+import { planFilaments } from './core/projectfil.js';
 
-const VERSION = '1.6.1';
+const VERSION = '1.7.0';
 const STORE = 'camomesh.settings.v1';
 const $ = (id) => document.getElementById(id);
 const fmtInt = (n) => Math.round(n).toLocaleString('en-US').replace(/,/g, ' ');
@@ -22,10 +23,11 @@ const fmt1 = (n) => (Math.round(n * 10) / 10).toFixed(1);
 // what a first visit starts with, and what Reset settings goes back to
 const DEFAULT_SETTINGS = Object.freeze({
   pattern: 'transitional', seed: 7, scale: 1, rotation: 0, roughness: 1, minFeature: 1.2, resolution: 0.3, mode: 'plate',
+  recut: true, recutPreview: false,
 });
 
 const state = {
-  loaded: false, kind: null, name: '', flavour: null, filamentCount: null,
+  loaded: false, kind: null, name: '', flavour: null, filamentCount: null, filaments: null,
   objects: [], objectIndex: 0, triangles: 0, size: [0, 0, 0], plateCount: 0, plateArea: 0, shared: false,
   basePositions: null, target: 'new', picking: false, exporting: false,
   jobId: 0, lastStats: null,
@@ -93,6 +95,7 @@ function applySettings(s, perPattern) {
   if (s.pattern && PATTERN_BY_ID[s.pattern]) st.pattern = s.pattern;
   for (const k of ['seed', 'scale', 'rotation', 'roughness', 'minFeature', 'resolution']) if (Number.isFinite(+s[k])) st[k] = +s[k];
   if (s.mode === 'plate' || s.mode === 'whole') st.mode = s.mode;
+  for (const k of ['recut', 'recutPreview']) if (typeof s[k] === 'boolean') st[k] = s[k];
   if (perPattern && typeof perPattern === 'object') state.perPattern = perPattern;
   const n = PATTERN_BY_ID[st.pattern].colors.length;
   const pe = PATTERN_BY_ID[st.pattern];
@@ -109,7 +112,8 @@ function applySettings(s, perPattern) {
 
 const workerSettings = () => {
   const s = state.settings;
-  return { ...s, colors: s.colors.map((c, i) => ({ role: roleOf(c, i), name: c.name, hex: c.hex, amount: c.amount, slot: c.slot })) };
+  return { ...s, colors: s.colors.map((c, i) => ({ role: roleOf(c, i), name: c.name, hex: c.hex, amount: c.amount, slot: c.slot,
+    line: c.filament ? c.filament.line : null })) };
 };
 
 // ---------------------------------------------------------------- worker
@@ -766,11 +770,16 @@ function updateNotes() {
     $('target-row').hidden = false;
     tn.hidden = false;
     if (state.target === 'project') {
-      let t = `Keeps the project as it is (plates, settings and other objects) and paints the chosen object. The orientation from the project is used, and the rest of this object prints in filament ${bodySlot()}, as set in the project.`;
-      if (state.filamentCount && maxSlot() > state.filamentCount) {
+      const plan = currentPlan();
+      let t = 'Keeps the project as it is (plates, settings and other objects) and paints the chosen object. The orientation from the project is used'
+        + (plan && plan.body ? '.' : `, and the rest of this object prints in filament ${bodySlot()}, as set in the project.`);
+      tn.className = 'note';
+      if (plan) {
+        t += ' ' + describePlan(plan).join(' ');
+      } else if (state.filamentCount && maxSlot() > state.filamentCount) {
         t += ` The project has ${state.filamentCount} filament${state.filamentCount === 1 ? '' : 's'} and your colours use filaments up to ${maxSlot()}. The paint for the missing ones is kept in the file: add filaments up to ${maxSlot()} in the slicer before slicing, or renumber the colours to fit.`;
         tn.className = 'note warn';
-      } else tn.className = 'note';
+      }
       if (state.shared) t += ' This object shares its mesh with other objects, which get the same paint.';
       tn.textContent = t;
     } else {
@@ -781,6 +790,11 @@ function updateNotes() {
     $('target-row').hidden = true;
     tn.hidden = true;
   }
+  $('opt-recut').checked = state.settings.recut !== false;
+  $('opt-recut-preview').checked = !!state.settings.recutPreview;
+  const plateSide = state.settings.mode === 'plate';
+  $('opt-recut').disabled = !plateSide;
+  $('opt-recut-preview').disabled = !plateSide || state.settings.recut === false;
   const orientable = state.loaded && !state.exporting && !(state.kind === '3mf' && state.target === 'project');
   $('btn-face').disabled = !orientable;
   $('btn-rotate').disabled = !orientable;
@@ -806,7 +820,7 @@ async function loadBuffer(name, buffer) {
   try {
     const info = await call('load', { name, buffer }, [buffer]);
     state.kind = info.kind; state.name = info.name; state.flavour = info.flavour;
-    state.filamentCount = info.filamentCount; state.objects = info.objects;
+    state.filamentCount = info.filamentCount; state.objects = info.objects; state.filaments = info.filaments;
     state.target = info.kind === '3mf' && info.flavour !== 'generic' ? 'project' : 'new';
     document.querySelector(`input[name=target][value=${state.target}]`).checked = true;
     const sel = $('object');
@@ -1006,6 +1020,14 @@ for (const r of document.querySelectorAll('input[name=mode]')) {
     updateNotes(); updateExportButton(); changed();
   });
 }
+$('opt-recut').addEventListener('change', () => {
+  state.settings.recut = $('opt-recut').checked;
+  changed({ repaint: !!state.settings.recutPreview });
+});
+$('opt-recut-preview').addEventListener('change', () => {
+  state.settings.recutPreview = $('opt-recut-preview').checked;
+  changed();
+});
 for (const r of document.querySelectorAll('input[name=target]')) {
   r.addEventListener('change', async () => {
     state.target = r.value;
@@ -1093,6 +1115,42 @@ function finishExport(m) {
   showSummary(m);
 }
 
+// ---------------------------------------------------------------- a project's filaments
+
+/** What the export will do with the project's filaments, or null (not a Bambu or Orca project). */
+function currentPlan() {
+  const o = state.objects[state.objectIndex];
+  if (!state.filaments || state.kind !== '3mf' || state.target !== 'project' || !o) return null;
+  const colours = state.settings.colors.map((c) => ({ slot: c.slot, hex: c.hex, name: c.name, line: c.filament ? LINE_BY_ID[c.filament.line] : null }));
+  return planFilaments(state.filaments, o.pkgIndex, o.extruder || 1, colours);
+}
+const planLabel = (c) => (c.line ? `${c.line.brand} ${c.line.line} ${c.name}` : c.name);
+const planPreset = (c) => (state.filaments && state.filaments.presets[(c.donor || c.slot) - 1]) || `filament ${c.donor || c.slot}`;
+const listOf = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
+// at most three names, then how many more
+const namesOf = (names) => {
+  const u = [...new Set(names)].map((n) => (n.length > 40 ? n.slice(0, 37) + '…' : n));
+  return u.length <= 3 ? listOf(u) : `${u.slice(0, 2).join(', ')} and ${u.length - 2} other objects`;
+};
+
+/** The plan in a few sentences. */
+function describePlan(plan) {
+  const out = [];
+  const re = plan.changes.filter((c) => c.kind === 'recolour'), add = plan.changes.filter((c) => c.kind === 'add');
+  const moved = plan.changes.filter((c) => c.kind === 'keep' && c.slot !== c.asked);
+  for (const c of moved) out.push(`${c.name} uses filament ${c.slot}, which already has that colour.`);
+  if (re.length) out.push(`The export recolours filament${re.length > 1 ? 's' : ''} ${listOf(re.map((c) => String(c.slot)))}, which no other object uses.`);
+  const shared = add.filter((c) => c.usedBy.length);
+  if (shared.length) {
+    out.push(`Filament${shared.length > 1 ? 's' : ''} ${listOf(shared.map((c) => String(c.asked)))} ${shared.length > 1 ? 'are' : 'is'} also used by ${namesOf(shared.flatMap((c) => c.usedBy))}, so ${shared.length > 1 ? 'those colours go' : 'that colour goes'} on new filament${shared.length > 1 ? 's' : ''} instead.`);
+  }
+  if (add.length) out.push(`New filament${add.length > 1 ? 's' : ''} ${listOf(add.map((c) => String(c.slot)))} ${add.length > 1 ? 'are' : 'is'} added, copied from filaments of the same material where the project has one.`);
+  if (plan.body) out.push(`This object moves to filament ${plan.body}, so its sides print in that colour.`);
+  const other = plan.changes.filter((c) => c.material === 'other');
+  if (other.length) out.push(`The project has no ${listOf([...new Set(other.map((c) => (c.line ? c.line.line : 'matching')))])} filament to copy, so set filament${other.length > 1 ? 's' : ''} ${listOf(other.map((c) => String(c.slot)))} to it in the slicer.`);
+  return out;
+}
+
 function showSummary(m) {
   const box = $('summary');
   box.textContent = '';
@@ -1101,11 +1159,36 @@ function showSummary(m) {
   box.append(h);
   const intro = document.createElement('p');
   const intoProject = state.kind === '3mf' && state.target === 'project';
-  intro.textContent = intoProject
-    ? 'Open the downloaded project in your slicer. It uses these filaments; add any that the project is missing:'
-    : 'Set up these filaments in your slicer, in this order, before importing the file:';
-  box.append(intro);
+  if (intoProject && m.plan) {
+    intro.textContent = 'Open the downloaded project in your slicer. The camo uses these filaments, which are set up in the project:';
+    box.append(intro);
+    const ul = document.createElement('ul');
+    for (const c of m.plan.changes.slice().sort((a, b) => a.slot - b.slot)) {
+      const li = document.createElement('li');
+      const sw = document.createElement('span');
+      sw.className = 'sw';
+      sw.style.background = c.hex;
+      const share = m.stats.shareBySlot[c.slot] ? ` · ${Math.round(m.stats.shareBySlot[c.slot] * 100)}%` : '';
+      li.append(sw, document.createTextNode(`Filament ${c.slot}${c.kind === 'add' ? ' (new)' : ''}: ${planLabel(c)} ${c.hex.toUpperCase()}${(m.plan.body || bodySlot()) === c.slot ? ' (also the rest of this object)' : ''}${share}`
+        + (c.material === 'other' ? `. Its settings are those of ${planPreset(c)}: choose ${c.line ? c.line.brand + ' ' + c.line.line : 'the right filament'} for it in the slicer.` : '')));
+      ul.append(li);
+    }
+    box.append(ul);
+    const shared = m.plan.changes.filter((c) => c.kind === 'add' && c.usedBy.length);
+    if (shared.length || m.plan.body) {
+      const p = document.createElement('p');
+      p.textContent = (shared.length ? `The other objects keep their filaments (${namesOf(shared.flatMap((c) => c.usedBy))}).` : '')
+        + (m.plan.body ? ` This object now prints on filament ${m.plan.body}.` : '');
+      box.append(p);
+    }
+  } else {
+    intro.textContent = intoProject
+      ? (m.planError ? `The project's filaments could not be set up (${m.planError}). Set these up in the slicer:` : 'Open the downloaded project in your slicer. It uses these filaments; add any that the project is missing:')
+      : 'Set up these filaments in your slicer, in this order, before importing the file:';
+    box.append(intro);
+  }
   const ul = document.createElement('ul');
+  if (intoProject && m.plan) ul.hidden = true;
   const bySlot = new Map();
   for (const c of state.settings.colors) if (!bySlot.has(c.slot)) bySlot.set(c.slot, c);
   const top = Math.max(...bySlot.keys());
@@ -1122,7 +1205,8 @@ function showSummary(m) {
   }
   box.append(ul);
   const p = document.createElement('p');
-  p.textContent = `${fmtInt(m.stats.painted)} triangles painted as ${fmtInt(m.stats.leaves)} pieces at ${m.stats.res.toFixed(2)} mm detail.` +
+  p.textContent = (m.stats.cut ? `The plate face was cut along the colour borders into ${fmtInt(m.stats.painted)} triangles (the model has ${fmtInt(m.stats.triangles)} now; its shape is unchanged).`
+    : `${fmtInt(m.stats.painted)} triangles painted as ${fmtInt(m.stats.leaves)} pieces at ${m.stats.res.toFixed(2)} mm detail.`) +
     (state.settings.mode === 'plate' ? ' In Bambu Studio, "Bottom paint penetration layers" sets how many layers deep the colour goes.' : '');
   box.append(p);
   box.hidden = false;
