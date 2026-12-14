@@ -219,6 +219,7 @@ button.mini { min-height: 24px; padding: 1px 8px; font-size: 12px; border-radius
   box-shadow: var(--shadow);
 }
 .toast.error { border-left-color: var(--danger); }
+.toast-action { margin-left: 6px; font-weight: 600; }
 .toast.warn { border-left-color: var(--warn); }
 
 /* ---------------------------------------------------------------- sidebar panels */
@@ -453,5 +454,5 @@ button.addcolor { flex: 1; border-style: dashed; color: var(--accent); font-weig
   .tagline, .hint { display: none; }
 }
 @media (max-width: 520px) {
-  #btn-settings-save, #btn-settings-load { display: none; }
+  #btn-settings-save, #btn-settings-load, .wide-only { display: none; }
 }

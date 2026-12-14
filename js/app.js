@@ -18,15 +18,17 @@ const fmt1 = (n) => (Math.round(n * 10) / 10).toFixed(1);
 
 // ---------------------------------------------------------------- state
 
+// what a first visit starts with, and what Reset settings goes back to
+const DEFAULT_SETTINGS = Object.freeze({
+  pattern: 'transitional', seed: 7, scale: 1, rotation: 0, roughness: 1, minFeature: 1.2, resolution: 0.3, mode: 'plate',
+});
+
 const state = {
   loaded: false, kind: null, name: '', flavour: null, filamentCount: null,
   objects: [], objectIndex: 0, triangles: 0, size: [0, 0, 0], plateCount: 0, plateArea: 0, shared: false,
   basePositions: null, target: 'new', picking: false, exporting: false,
   jobId: 0, lastStats: null,
-  settings: {
-    pattern: 'transitional', seed: 7, scale: 1, rotation: 0, roughness: 1, minFeature: 1.2, resolution: 0.3, mode: 'plate',
-    colors: null,
-  },
+  settings: { ...DEFAULT_SETTINGS, colors: null },
   perPattern: {},
 };
 
@@ -178,13 +180,19 @@ function updatePalette() { if (viewer) viewer.setPalette(slotColours()); }
 // ---------------------------------------------------------------- UI helpers
 
 let toastTimer = null;
-function toast(msg, kind = 'info') {
+function toast(msg, kind = 'info', action = null) {
   const t = $('toast');
   t.textContent = msg;
+  if (action) {                                    // { label, run }: one button, such as Undo
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'link toast-action'; b.textContent = action.label;
+    b.addEventListener('click', () => { clearTimeout(toastTimer); t.hidden = true; action.run(); });
+    t.append(' ', b);
+  }
   t.className = 'toast' + (kind === 'error' ? ' error' : kind === 'warn' ? ' warn' : '');
   t.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { t.hidden = true; }, kind === 'error' ? 12000 : 6000);
+  toastTimer = setTimeout(() => { t.hidden = true; }, kind === 'error' ? 12000 : action ? 12000 : 6000);
 }
 function setBusy(text, f) {
   $('busy').hidden = false;
@@ -223,6 +231,10 @@ function drawThumbs(m) {
     if (!t) continue;
     t.canvas.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(it.px), m.w, m.h), 0, 0);
   }
+}
+function refreshGallery() {
+  worker.postMessage({ type: 'thumbs', w: 132, h: 84, mmPerPx: 0.9 });
+  refreshThumb();
 }
 let thumbTimer = null;
 function refreshThumb() {
@@ -1111,6 +1123,30 @@ $('btn-settings-save').addEventListener('click', () => {
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 });
 $('btn-settings-load').addEventListener('click', () => $('settings-file').click());
+
+/** Put a { settings, perPattern } snapshot in place and bring every control and the preview up to date. */
+function adoptSettings(snap) {
+  const st = state.settings;                      // keep the same object: other code holds on to it
+  for (const k of Object.keys(st)) delete st[k];
+  Object.assign(st, snap.settings);
+  state.perPattern = snap.perPattern;
+  syncControls();
+  refreshGallery();
+  updateExportButton();
+  changed();
+}
+$('btn-settings-reset').addEventListener('click', () => {
+  const before = JSON.parse(JSON.stringify({ settings: state.settings, perPattern: state.perPattern }));
+  const s = { ...DEFAULT_SETTINGS, colors: defaultColors(DEFAULT_SETTINGS.pattern) };
+  if (state.loaded && !state.plateCount) {          // nothing lies on the bed: keep painting all over
+    s.mode = 'whole';
+    s.resolution = Math.max(s.resolution, 0.4);
+  }
+  adoptSettings({ settings: s, perPattern: {} });
+  toast('Pattern, colours and sliders are back to their defaults.', 'info', {
+    label: 'Undo', run: () => { adoptSettings(before); toast('Your settings are back.'); },
+  });
+});
 $('settings-file').addEventListener('change', (e) => {
   const f = e.target.files[0];
   e.target.value = '';
@@ -1133,5 +1169,6 @@ try { theme = localStorage.getItem('camomesh.theme'); } catch { /* ignore */ }
 setTheme(theme ? theme === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches);
 restore();
 buildGallery();
+refreshThumb();                                    // the chosen pattern's tile in the colours in use
 syncControls();
 updateExportButton();

@@ -2,6 +2,13 @@
 
 All notable changes to CamoMesh are recorded here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- **Reset settings** button in the header (shortened to "Reset" on phones). It puts the pattern,
+  colours, sliders and painting mode back to their defaults, and clears saved colours for other
+  patterns. The message it shows has an Undo button.
+- The chosen pattern's gallery tile shows the colours in use from the moment the page loads.
+
 ## 1.0.0 (2026-12-13)
 
 First release.
