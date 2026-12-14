@@ -10,9 +10,9 @@ import { nearestColorName, lab, labDist } from './colornames.js';
 import { FILAMENT_LINES, LINE_BY_ID } from './filaments.js';
 import { COMBOS, EXTRA_ORDER, SOURCE_LABELS, comboColor } from './combos.js';
 import { startHelpers } from './paintpool.js';
-import { planFilaments } from './core/projectfil.js';
+import { planFilaments, lineOfPreset } from './core/projectfil.js';
 
-const VERSION = '1.8.0';
+const VERSION = '1.8.1';
 const STORE = 'camomesh.settings.v1';
 const $ = (id) => document.getElementById(id);
 const fmtInt = (n) => Math.round(n).toLocaleString('en-US').replace(/,/g, ' ');
@@ -1122,9 +1122,10 @@ function currentPlan() {
   const o = state.objects[state.objectIndex];
   if (!state.filaments || state.kind !== '3mf' || state.target !== 'project' || !o) return null;
   const colours = state.settings.colors.map((c) => ({ slot: c.slot, hex: c.hex, name: c.name, line: c.filament ? LINE_BY_ID[c.filament.line] : null }));
-  return planFilaments(state.filaments, o.pkgIndex, o.extruder || 1, colours);
+  const body = o.extruder || 1;
+  return planFilaments(state.filaments, o.pkgIndex, body, colours, lineOfPreset(state.filaments.presets[body - 1], FILAMENT_LINES));
 }
-const planLabel = (c) => (c.line ? `${c.line.brand} ${c.line.line} ${c.name}` : c.name);
+const planLabel = (c) => (!c.line ? c.name : c.assumed ? `${c.name} (on ${c.line.brand} ${c.line.line})` : `${c.line.brand} ${c.line.line} ${c.name}`);
 const planPreset = (c) => (state.filaments && state.filaments.presets[(c.donor || c.slot) - 1]) || `filament ${c.donor || c.slot}`;
 const listOf = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 // at most three names, then how many more
@@ -1146,6 +1147,8 @@ function describePlan(plan) {
   }
   if (add.length) out.push(`New filament${add.length > 1 ? 's' : ''} ${listOf(add.map((c) => String(c.slot)))} ${add.length > 1 ? 'are' : 'is'} added, copied from filaments of the same material where the project has one.`);
   if (plan.body) out.push(`This object moves to filament ${plan.body}, so its sides print in that colour.`);
+  const assumed = plan.changes.find((c) => c.assumed);
+  if (assumed) out.push(`Colours that are not filament colours (the pattern's own) get this object's material, ${assumed.line.brand} ${assumed.line.line}; choose a palette card for real filament colours.`);
   const other = plan.changes.filter((c) => c.material === 'other');
   if (other.length) out.push(`The project has no ${listOf([...new Set(other.map((c) => (c.line ? c.line.line : 'matching')))])} filament to copy, so set filament${other.length > 1 ? 's' : ''} ${listOf(other.map((c) => String(c.slot)))} to it in the slicer.`);
   return out;

@@ -6,8 +6,8 @@
 import { parseSTL, parseOBJ } from './core/stl.js';
 import { read3MF, write3MF, writeProject } from './core/threemf.js';
 import { IDENTITY, mulAffine, transformMesh, bbox, plateFaces, rotationAxis, rotationToDown, translation, faceInfo, invertAffine, applyAffine } from './core/mesh.js';
-import { planFilaments, applyFilamentPlan } from './core/projectfil.js';
-import { LINE_BY_ID } from './filaments.js';
+import { planFilaments, applyFilamentPlan, lineOfPreset } from './core/projectfil.js';
+import { LINE_BY_ID, FILAMENT_LINES } from './filaments.js';
 import { paintJob } from './core/job.js';
 import { PATTERNS, makeLabeler } from './core/patterns.js';
 import { surfaceSamples } from './core/paint.js';
@@ -160,7 +160,8 @@ async function exportFile(msg) {
   if (intoProject && src.pkg.filaments && src.pkg.flavour === 'bambu') {
     const colours = msg.settings.colors.map((c) => ({ slot: c.slot, hex: c.hex, name: c.name, line: LINE_BY_ID[c.line] || null }));
     try {
-      plan = planFilaments(src.pkg.filaments, obj.pkgIndex, obj.extruder || 1, colours);
+      const fil = src.pkg.filaments, body = obj.extruder || 1;
+      plan = planFilaments(fil, obj.pkgIndex, body, colours, lineOfPreset(fil.presets[body - 1], FILAMENT_LINES));
       const done = applyFilamentPlan(src.pkg.projectSettings, src.pkg.modelSettingsText, plan, obj.objectid);
       const indent = /\n {4}"/.test(src.pkg.projectSettingsText || '') ? 4 : /\n\t"/.test(src.pkg.projectSettingsText || '') ? '\t' : 4;
       settingsFiles = new Map([['Metadata/project_settings.config', JSON.stringify(done.ps, null, indent)]]);

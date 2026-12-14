@@ -16,8 +16,8 @@ import { boxMesh, cylinderMesh } from './testmeshes.mjs';
 import { SAMPLES } from '../js/samples.js';
 import { prepare, runTask } from '../js/core/tasks.js';
 import { writeSTL, parseSTL } from '../js/core/stl.js';
-import { planFilaments, applyFilamentPlan, presetMatches, codeStates } from '../js/core/projectfil.js';
-import { LINE_BY_ID } from '../js/filaments.js';
+import { planFilaments, applyFilamentPlan, presetMatches, codeStates, lineOfPreset } from '../js/core/projectfil.js';
+import { LINE_BY_ID, FILAMENT_LINES } from '../js/filaments.js';
 
 const args = process.argv.slice(2);
 const outdir = args[0] && !args[0].startsWith('--') ? args.shift() : 'tools/out';
@@ -190,6 +190,7 @@ for (const [name, mesh, pattern, extra] of [
   ['recut_box_digital', boxMesh(120, 80, 6), 'digital'],
   ['recut_box_splinter', boxMesh(120, 80, 6), 'splinter'],
   ['recut_box_urban', boxMesh(120, 80, 6), 'urban'],
+  ['recut_box_pebble', boxMesh(120, 80, 6), 'pebble'],
   ['recut_lid_woodland', parseSTL(writeSTL(SAMPLES.find((x) => x.id === 'lid').make())), 'woodland'],
   ['recut_coaster_brushstroke', parseSTL(writeSTL(SAMPLES.find((x) => x.id === 'coaster').make())), 'brushstroke', true],
 ]) {
@@ -261,6 +262,14 @@ for (const [name, mesh, pattern, extra] of [
   check(done.ps.flush_volumes_matrix.length === 49 && done.ps.flush_volumes_matrix[1] === '108' && done.ps.flush_volumes_vector.length === 14, 'A1 flushing volumes');
   check(done.ps.different_settings_to_system.length === 9 && done.ps.different_settings_to_system[8] === 'm', 'A1 different_settings_to_system');
   check(done.ms.includes('value="1 1 1 1 1 1 1"') && done.ms.includes('key="extruder" value="5"'), 'A1 model settings');
+  // colours that are not filaments (the pattern's own) take the object's material: PLA Matte, not Basic
+  const own = lineOfPreset(ps.filament_settings_id[0], FILAMENT_LINES);
+  check(own && own.id === 'bambu-pla-matte', `lineOfPreset: ${own && own.id}`);
+  const planP = planFilaments(fil, 0, 1, cols.map((c) => ({ ...c, line: null })), own);
+  const doneP = applyFilamentPlan(ps, ms, planP, '13');
+  check(doneP.ps.filament_settings_id.join() === 'Bambu PLA Matte @BBL A1,Bambu PLA Basic @BBL A1,Bambu PLA Matte @BBL A1,Bambu PLA Matte @BBL A1,'
+    + 'Bambu PLA Matte @BBL A1,Bambu PLA Matte @BBL A1,Bambu PLA Matte @BBL A1' && planP.changes.every((c) => c.assumed),
+  `pattern colours get the object's material: ${doneP.ps.filament_settings_id}`);
   // several values per filament (02.09, two nozzles): a filament that has the colour already is reused
   const V = 6;
   const ps2 = {

@@ -52,18 +52,27 @@ export function presetMatches(preset, line) {
   return p.includes(' ' + brand + ' ') || (brand === 'polymaker' && /panchroma|polylite/.test(p));
 }
 
+/** The filament line (of lines) a preset name belongs to, or null. */
+export function lineOfPreset(preset, lines) {
+  return lines.find((l) => presetMatches(preset, l)) || null;
+}
+
 /**
  * Where the camo colours go in a project. A filament that already has the colour (and material)
  * is used as it is; one that only the painted object uses is recoloured; for the rest a filament
  * is added. fil: the project's filaments, from read3MF:
  * { count, colours, presets, users: [[slots of object 0], ...], names }. object: the painted object's
  * index; body: its own filament. colours: [{ slot, hex, line?: { id, brand, line }, name }].
+ * own: the line of the object's own filament: a colour with no line of its own (a pattern colour, not
+ * a filament) gets that material, so new and recoloured filaments match the object.
  * Returns { count, slotOf: Map(asked slot -> slot used), changes: [...], body: new body filament or
  * null, total: filament count after } where each change is { slot, asked, kind: 'keep' | 'recolour' |
  * 'add', hex, name, line, from: old colour, donor: filament copied (or null), material: 'same' |
- * 'copied' | 'other', usedBy: names of the other objects on the asked filament }.
+ * 'copied' | 'other', usedBy: names of the other objects on the asked filament, assumed: the line
+ * is the object's own, the colour having none }.
  */
-export function planFilaments(fil, object, body, colours) {
+export function planFilaments(fil, object, body, colours0, own = null) {
+  const colours = colours0.map((c) => (c.line || !own ? c : { ...c, line: own, assumed: true }));
   const F = fil.count;
   const me = fil.ids ? fil.ids[object] : null;
   const others = (slot) => {
@@ -110,14 +119,14 @@ export function planFilaments(fil, object, body, colours) {
       slotOf.set(s, t);
       if (s === body && t !== s) newBody = t;
       changes.push({ slot: t, asked: s, kind: 'keep', hex: c.hex, name: c.name, line: c.line || null, from: fil.colours[t - 1],
-        donor: null, material: 'same', usedBy: t === s ? [] : usedBy });
+        donor: null, material: 'same', usedBy: t === s ? [] : usedBy, assumed: !!c.assumed });
       continue;
     }
     if (s <= F && !usedBy.length && !taken.has(s)) {
       slotOf.set(s, s);
       const same = !c.line || presetMatches(fil.presets[s - 1], c.line);
       changes.push({ slot: s, asked: s, kind: 'recolour', hex: c.hex, name: c.name, line: c.line || null, from: fil.colours[s - 1],
-        donor: same || want < 0 ? null : want, material: same ? 'same' : want > 0 ? 'copied' : 'other', usedBy });
+        donor: same || want < 0 ? null : want, material: same ? 'same' : want > 0 ? 'copied' : 'other', usedBy, assumed: !!c.assumed });
     } else {
       const n = next++;
       slotOf.set(s, n);
@@ -125,7 +134,7 @@ export function planFilaments(fil, object, body, colours) {
       const donor = want > 0 ? want : s <= F ? s : body <= F ? body : 1;
       const same = !c.line || presetMatches(fil.presets[donor - 1], c.line);
       changes.push({ slot: n, asked: s, kind: 'add', hex: c.hex, name: c.name, line: c.line || null, from: null,
-        donor, material: same ? (want > 0 ? 'copied' : 'same') : 'other', usedBy });
+        donor, material: same ? (want > 0 ? 'copied' : 'same') : 'other', usedBy, assumed: !!c.assumed });
     }
   }
   return { count: F, slotOf, changes, body: newBody, total: next - 1 };

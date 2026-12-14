@@ -2,6 +2,15 @@
 
 All notable changes to CamoMesh are recorded here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.8.1 (2026-12-14)
+
+- **Fixed:** painting a project with colours that are not filaments (the pattern's own colours)
+  left their filaments in whatever material they were copied from, so some could stay PLA Basic.
+  Such colours now take the material of the painted object's own filament (PLA Matte on a PLA Matte
+  object), and the note under Export says so.
+- The README calls the 3 h 03 min of the smooth-borders lid Bambu Studio's estimate.
+- The self-test cuts Pebble's borders and plans a project with pattern colours.
+
 ## 1.8.0 (2026-12-14)
 
 - **Pebble**, a new pattern: every colour is made of whole, irregular stone shapes with slightly

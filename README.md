@@ -106,14 +106,15 @@ Pebble in other palettes:
   that removes specks and slivers too thin to print.
 - **Smooth borders** on the plate side: the plate face is cut into new triangles along smoothed
   colour borders, each painted one colour, so the borders are curves in the slicer instead of fine
-  steps. The model's shape is unchanged. It also slices better: a test lid printed in 3 h 03 min
-  instead of 3 h 43 min, with half the G-code, because the slicer no longer follows thousands of
-  tiny steps. A setting turns it off; another shows it in the preview.
+  steps. The model's shape is unchanged. It also slices better: Bambu Studio's estimate for a test
+  lid fell from 3 h 43 min to 3 h 03 min, with half the G-code, because the slicer no longer follows
+  thousands of tiny steps. A setting turns it off; another shows it in the preview.
 - **Filaments set up in projects:** paint written into a Bambu Studio or OrcaSlicer project comes
   with its filaments. A filament that already has a camo colour is used as it is; one that only the
   painted object uses is recoloured; one that other objects use is left alone, and that colour gets
   a new filament, copied from a filament of the same material (PLA Matte, for example) where the
-  project has one.
+  project has one. A colour that is not a filament (the pattern's own colours) gets the material of
+  the painted object's filament.
 - **Controls** for size, rotation, edge detail, smallest feature and layout (seed), a live preview,
   and per-colour amount and filament number.
 - **2 to 10 colours:** remove any colour but the base (down to 2), or add extra layers in the
