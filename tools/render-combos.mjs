@@ -2,25 +2,26 @@
 // Copyright (c) 2026 Aaron Heysse
 
 // Draw every ready-made combo of one filament line: one row per pattern, one tile per combo,
-// with the extra colour switched on. Checks that every colour name exists in the line.
+// with the extra colour switched on. Checks that every colour name stands for a real filament
+// colour (of this line, or of the line a 'line-id:Name' entry names).
 //   node tools/render-combos.mjs <lineId> out.png
 import { writeFile } from 'node:fs/promises';
 import { PATTERNS, makeLabeler } from '../js/core/patterns.js';
 import { plateRaster, surfaceSamples } from '../js/core/paint.js';
 import { crc32 } from '../js/core/zip.js';
-import { COMBOS } from '../js/combos.js';
+import { COMBOS, comboColor } from '../js/combos.js';
 import { LINE_BY_ID } from '../js/filaments.js';
 
 const [lineId, out = 'combos.png'] = process.argv.slice(2);
 const line = LINE_BY_ID[lineId], combos = COMBOS[lineId];
-const byName = new Map(line.colors.map((c) => [c[0], c[1]]));
+if (!line || !combos) { console.log('no combos for', lineId); process.exit(1); }
 let bad = 0;
 for (const [pid, list] of Object.entries(combos)) {
   const pat = PATTERNS.find((p) => p.id === pid);
   if (!pat) { console.log('unknown pattern', pid); bad++; continue; }
   for (const [name, cols] of list) {
     if (cols.length !== pat.colors.length + 1) { console.log(`${pid} ${name}: ${cols.length} names, want ${pat.colors.length + 1}`); bad++; }
-    for (const c of cols) if (!byName.has(c)) { console.log(`${pid} ${name}: no colour "${c}" in ${line.line}`); bad++; }
+    for (const c of cols) if (!comboColor(lineId, c)) { console.log(`${pid} ${name}: no colour "${c}" for ${line.line}`); bad++; }
   }
 }
 if (bad) process.exit(1);
@@ -34,7 +35,7 @@ const samples = surfaceSamples(plate, sel, 12000, 5);
 for (const [r, pid] of rows.entries()) {
   const pat = PATTERNS.find((p) => p.id === pid);
   for (const [k, [name, names]] of combos[pid].entries()) {
-    const colors = names.map((n, i) => ({ name: n, hex: byName.get(n), amount: i < pat.colors.length ? pat.amounts[i] : pat.extra[2], slot: i + 1 }));
+    const colors = names.map((n, i) => ({ name: n, hex: comboColor(lineId, n).f[1], amount: i < pat.colors.length ? pat.amounts[i] : pat.extra[2], slot: i + 1 }));
     const lab = makeLabeler({ pattern: pid, seed: 7, scale: 0.8, rotation: 0, minFeature: 1.2, roughness: 1, colors }, samples, true);
     const raster = await plateRaster(plate, sel, lab, colors.length, { h: mm, sigma: lab.crisp ? 0 : 1.08, iters: 2, biasColor: pat.colors.length - 1 });
     const pal = colors.map((c) => [1, 3, 5].map((i) => parseInt(c.hex.slice(i, i + 2), 16)));

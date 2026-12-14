@@ -8,10 +8,10 @@ import { writeSTL } from './core/stl.js';
 import { SAMPLES } from './samples.js';
 import { nearestColorName, lab, labDist } from './colornames.js';
 import { FILAMENT_LINES, LINE_BY_ID } from './filaments.js';
-import { COMBOS, EXTRA_ORDER } from './combos.js';
+import { COMBOS, EXTRA_ORDER, SOURCE_LABELS, comboColor } from './combos.js';
 import { startHelpers } from './paintpool.js';
 
-const VERSION = '1.3.0';
+const VERSION = '1.4.0';
 const STORE = 'camomesh.settings.v1';
 const $ = (id) => document.getElementById(id);
 const fmtInt = (n) => Math.round(n).toLocaleString('en-US').replace(/,/g, ' ');
@@ -45,13 +45,16 @@ function nextFreeSlot(colors) {
   for (let s = 1; s <= 16; s++) if (!used.has(s)) return s;
   return 16;
 }
-/** The next camo colour of `line` (in EXTRA_ORDER) that is clearly different from those in use. */
-function distinctColor(line, colors) {
+/**
+ * The next camo colour for the palettes of line `sourceId` (in EXTRA_ORDER) that is clearly
+ * different from those in use, as { line, f }.
+ */
+function distinctColor(sourceId, colors) {
   const have = colors.map((c) => lab(c.hex));
-  const order = (EXTRA_ORDER[line.id] || []).map((n) => line.colors.find((f) => f[0] === n)).filter(Boolean);
-  const pool = order.length ? order : line.colors;
-  const gap = (f) => Math.min(...have.map((h) => labDist(h, lab(f[1]))));
-  return pool.find((f) => gap(f) >= 8)                                  // first clearly new colour
+  const order = (EXTRA_ORDER[sourceId] || []).map((n) => comboColor(sourceId, n)).filter(Boolean);
+  const pool = order.length ? order : LINE_BY_ID[sourceId].colors.map((f) => ({ line: LINE_BY_ID[sourceId], f }));
+  const gap = (p) => Math.min(...have.map((h) => labDist(h, lab(p.f[1]))));
+  return pool.find((p) => gap(p) >= 8)                                  // first clearly new colour
     || pool.reduce((a, b) => (gap(b) > gap(a) ? b : a), pool[0]);       // else the most different one
 }
 /** One more colour: the pattern's designed extra first (or the active combo's), then new layers. */
@@ -62,10 +65,10 @@ function extraColor(id, colors) {
   while (used.has(n + k)) k++;
   const c = { role: n + k, slot: nextFreeSlot(colors), auto: true, amount: k === 0 ? e.extra[2] : e.density[n] ? 0.4 : 0.12 };
   const combo = activeCombo();
-  if (k === 0 && combo && combo.names[n]) { setFilament(c, combo.line, combo.byName.get(combo.names[n]), true); return c; }
+  if (k === 0 && combo && combo[n]) { setFilament(c, combo[n].line, combo[n].f, true); return c; }
   if (k === 0) { c.name = e.extra[0]; c.hex = e.extra[1].toLowerCase(); c.target = c.hex; return c; }
-  const line = LINE_BY_ID[COMBO_LINES.includes(paletteSource) ? paletteSource : 'bambu-pla-matte'];
-  setFilament(c, line, distinctColor(line, colors), true);
+  const p = distinctColor(COMBO_LINES.includes(paletteSource) ? paletteSource : 'bambu-pla-matte', colors);
+  setFilament(c, p.line, p.f, true);
   return c;
 }
 
@@ -516,8 +519,14 @@ let paletteSource = null;
 try { paletteSource = localStorage.getItem('camomesh.paletteSource'); } catch { /* ignore */ }
 if (!(COMBO_LINES.includes(paletteSource) || paletteSource === 'pattern' || paletteSource === 'closest')) paletteSource = COMBO_LINES[0];
 
+/** A combo's colours as { line, f } (null where a name is unknown), in the order of its names. */
+const comboPicks = (sourceId, names) => names.map((n) => comboColor(sourceId, n));
+
+/** Another line's name beside line `own`: without the brand when it is the same one. */
+const otherLineName = (own, line) => (line.brand === own.brand ? line.line : `${line.brand} ${line.line}`);
+
 const SOURCES = [
-  ...COMBO_LINES.map((id) => [id, `${LINE_BY_ID[id].brand} ${LINE_BY_ID[id].line}`]),
+  ...COMBO_LINES.map((id) => [id, SOURCE_LABELS[id] || `${LINE_BY_ID[id].brand} ${LINE_BY_ID[id].line}`]),
   ['pattern', "The pattern's own colours"],
   ['closest', 'Closest colours from any filament line'],
 ];
@@ -526,21 +535,19 @@ function afterPaletteChange() {
   renderPatternPanel(); updatePalette(); refreshThumb(); changed({ repaint: false });
 }
 
-function applyCombo(line, names) {
-  const byName = new Map(line.colors.map((c) => [c[0], c]));
-  state.settings.colors.forEach((c, i) => { const f = byName.get(names[roleOf(c, i)]); if (f) setFilament(c, line, f, true); });
+/** Give every colour the combo's filament for its layer; each filament keeps its own line. */
+function applyCombo(picks) {
+  state.settings.colors.forEach((c, i) => { const p = picks[roleOf(c, i)]; if (p) setFilament(c, p.line, p.f, true); });
   afterPaletteChange();
 }
 
-/** The combo of the current source whose colours are in use, if any. */
+/** The combo of the current source whose colours are in use, if any, as its picks (by layer). */
 function activeCombo() {
   if (!COMBO_LINES.includes(paletteSource)) return null;
-  const line = LINE_BY_ID[paletteSource];
-  const byName = new Map(line.colors.map((c) => [c[0], c]));
   const cols = state.settings.colors;
   for (const [, names] of (COMBOS[paletteSource] || {})[state.settings.pattern] || []) {
-    const ok = cols.every((c, i) => { const nm = names[roleOf(c, i)]; return !nm || byName.get(nm)[1].toLowerCase() === c.hex.toLowerCase(); });
-    if (ok) return { line, names, byName };
+    const picks = comboPicks(paletteSource, names);
+    if (cols.every((c, i) => { const p = picks[roleOf(c, i)]; return !p || p.f[1].toLowerCase() === c.hex.toLowerCase(); })) return picks;
   }
   return null;
 }
@@ -576,13 +583,14 @@ function paletteCards() {
     });
   }
   const line = LINE_BY_ID[paletteSource];
-  const byName = new Map(line.colors.map((c) => [c[0], c]));
+  const label = (p) => (p.line === line ? p.f[0] : `${otherLineName(line, p.line)} ${p.f[0]}`);
   return ((COMBOS[paletteSource] || {})[st.pattern] || []).map(([name, names]) => {
-    const pick = st.colors.map((c, i) => names[roleOf(c, i)]);
+    const picks = comboPicks(paletteSource, names);
+    const pick = st.colors.map((c, i) => picks[roleOf(c, i)]);
     return {
-      name, hexes: st.colors.map((c, i) => (pick[i] ? byName.get(pick[i])[1] : c.hex)),
-      title: `${line.brand} ${line.line}: ` + pick.filter(Boolean).join(', '),
-      apply: () => applyCombo(line, names),
+      name, hexes: st.colors.map((c, i) => (pick[i] ? pick[i].f[1] : c.hex)),
+      title: `${line.brand} ${line.line}: ` + pick.filter(Boolean).map(label).join(', '),
+      apply: () => applyCombo(picks),
     };
   });
 }

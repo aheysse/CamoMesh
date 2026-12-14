@@ -1,9 +1,15 @@
 // SPDX-License-Identifier: LicenseRef-CamoMesh
 // Copyright (c) 2026 Aaron Heysse
 
-// Ready-made colour combinations from a single filament line, per pattern.
+import { LINE_BY_ID } from './filaments.js';
+
+// Ready-made colour combinations, per filament line and pattern.
 // Each combo lists filament colour names in the pattern's colour order (base first), plus a fifth
-// name used when the pattern's extra colour is switched on. Names must match js/filaments.js.
+// name used when the pattern's extra colour is switched on. A name is a colour of the line itself,
+// or 'line-id:Name' for a colour of another line (matte() writes one for Bambu Lab PLA Matte).
+// Names must match js/filaments.js; tools/render-combos.mjs checks them.
+const matte = (name) => `bambu-pla-matte:${name}`;
+
 export const COMBOS = {
   'bambu-pla-matte': {
     transitional: [
@@ -84,21 +90,60 @@ export const COMBOS = {
       ['Tan & bone', ['Desert Tan', 'Dark Green', 'Bone White', 'Dark Brown', 'Caramel']],
     ],
   },
-  // PLA Wood has six wood tones and no greens or greys: earthy versions of each pattern, matched to
-  // its layers from light to dark (Classic Birch stands in for olive, Black Walnut for dark green)
+  // PLA Wood has six wood tones and no greens or greys. The first combo of each pattern is all wood,
+  // matched to its layers from light to dark (Classic Birch stands in for olive, Black Walnut for
+  // dark green). The others keep wood wherever a wood colour is close and take PLA Matte where none
+  // matches well, mostly for green, black, grey and white layers.
   'bambu-pla-wood': {
-    transitional: [['Oak & birch', ['White Oak', 'Classic Birch', 'Clay Brown', 'Black Walnut', 'Ochre Yellow']]],
-    alpine: [['Birch bark', ['White Oak', 'Classic Birch', 'Black Walnut', 'Rosewood', 'Clay Brown']]],
-    woodland: [['Forest floor', ['Classic Birch', 'Black Walnut', 'Clay Brown', 'Rosewood', 'White Oak']]],
-    arid: [['Dune', ['White Oak', 'Ochre Yellow', 'Classic Birch', 'Clay Brown']]],
-    rockchip: [['Canyon', ['Classic Birch', 'Clay Brown', 'Rosewood', 'White Oak', 'Ochre Yellow']]],
-    digital: [['Timber', ['Classic Birch', 'Black Walnut', 'Clay Brown', 'Rosewood', 'White Oak']]],
-    'digital-desert': [['Sawdust', ['White Oak', 'Ochre Yellow', 'Clay Brown', 'Classic Birch', 'Black Walnut']]],
-    urban: [['Driftwood', ['White Oak', 'Classic Birch', 'Black Walnut', 'Rosewood', 'Clay Brown']]],
-    tiger: [['Tigerwood', ['Ochre Yellow', 'Black Walnut', 'Clay Brown', 'Rosewood', 'White Oak']]],
-    splinter: [['Splintered oak', ['White Oak', 'Classic Birch', 'Clay Brown', 'Black Walnut', 'Rosewood']]],
-    spots: [['Burl', ['Classic Birch', 'Black Walnut', 'Clay Brown', 'Rosewood', 'Ochre Yellow']]],
-    brushstroke: [['Grain', ['Classic Birch', 'Black Walnut', 'Clay Brown', 'Rosewood', 'White Oak']]],
+    transitional: [
+      ['Oak & birch', ['White Oak', 'Classic Birch', 'Clay Brown', 'Black Walnut', 'Ochre Yellow']],
+      ['Oak & olive', ['White Oak', matte('Dark Green'), 'Ochre Yellow', 'Black Walnut', 'Classic Birch']],
+    ],
+    alpine: [
+      ['Birch bark', ['White Oak', 'Classic Birch', 'Black Walnut', 'Rosewood', 'Clay Brown']],
+      ['Snowy birch', [matte('Ivory White'), 'White Oak', 'Classic Birch', 'Black Walnut', matte('Ash Gray')]],
+    ],
+    woodland: [
+      ['Forest floor', ['Classic Birch', 'Black Walnut', 'Clay Brown', 'Rosewood', 'White Oak']],
+      ['Walnut forest', ['Classic Birch', matte('Dark Green'), 'Black Walnut', matte('Charcoal'), 'White Oak']],
+      ['Oak forest', ['White Oak', matte('Dark Green'), 'Black Walnut', matte('Charcoal'), 'Classic Birch']],
+    ],
+    arid: [
+      ['Dune', ['White Oak', 'Ochre Yellow', 'Classic Birch', 'Clay Brown']],
+      ['Sandstone', ['White Oak', matte('Caramel'), 'Classic Birch', 'Ochre Yellow']],
+    ],
+    rockchip: [
+      ['Canyon', ['Classic Birch', 'Clay Brown', 'Rosewood', 'White Oak', 'Ochre Yellow']],
+      ['Flint', ['White Oak', 'Clay Brown', matte('Charcoal'), matte('Ivory White'), 'Classic Birch']],
+    ],
+    digital: [
+      ['Timber', ['Classic Birch', 'Black Walnut', 'Clay Brown', 'Rosewood', 'White Oak']],
+      ['Forest pixels', ['Classic Birch', matte('Dark Green'), 'Black Walnut', matte('Charcoal'), 'White Oak']],
+    ],
+    'digital-desert': [
+      ['Sawdust', ['White Oak', 'Ochre Yellow', 'Clay Brown', 'Classic Birch', 'Black Walnut']],
+      ['Sage & oak', ['White Oak', 'Classic Birch', 'Clay Brown', matte('Dark Green'), 'Ochre Yellow']],
+    ],
+    urban: [
+      ['Driftwood', ['White Oak', 'Classic Birch', 'Black Walnut', 'Rosewood', 'Clay Brown']],
+      ['Weathered', ['White Oak', matte('Nardo Gray'), 'Black Walnut', matte('Charcoal'), matte('Ash Gray')]],
+    ],
+    tiger: [
+      ['Tigerwood', ['Ochre Yellow', 'Black Walnut', 'Clay Brown', 'Rosewood', 'White Oak']],
+      ['Jungle wood', ['Classic Birch', matte('Dark Green'), 'Black Walnut', matte('Charcoal'), 'Clay Brown']],
+    ],
+    splinter: [
+      ['Splintered oak', ['White Oak', 'Classic Birch', 'Clay Brown', 'Black Walnut', 'Rosewood']],
+      ['Field oak', ['White Oak', matte('Dark Green'), 'Clay Brown', 'Black Walnut', 'Classic Birch']],
+    ],
+    spots: [
+      ['Burl', ['Classic Birch', 'Black Walnut', 'Clay Brown', 'Rosewood', 'Ochre Yellow']],
+      ['Moss & walnut', ['Classic Birch', matte('Dark Green'), 'Black Walnut', matte('Charcoal'), 'Clay Brown']],
+    ],
+    brushstroke: [
+      ['Grain', ['Classic Birch', 'Black Walnut', 'Clay Brown', 'Rosewood', 'White Oak']],
+      ['Green grain', ['White Oak', matte('Dark Green'), 'Black Walnut', matte('Charcoal'), 'Classic Birch']],
+    ],
   },
   'polymaker-panchroma-matte': {
     transitional: [
@@ -147,12 +192,30 @@ export const COMBOS = {
   },
 };
 
-// The order in which "Add a colour" offers more colours from a line: earth tones and greys that
-// suit camouflage, most useful first. Colours too close to one already in use are skipped.
+// How "Palettes from" names a line whose combos also take another line's colours (kept short to
+// fit the list).
+export const SOURCE_LABELS = { 'bambu-pla-wood': 'Bambu Lab PLA Wood + Matte' };
+
+// The order in which "Add a colour" offers more colours for a line's palettes: earth tones and
+// greys that suit camouflage, most useful first, written like combo names. Colours too close to one
+// already in use are skipped.
 export const EXTRA_ORDER = {
   'bambu-pla-matte': ['Bone White', 'Dark Brown', 'Latte Brown', 'Caramel', 'Desert Tan', 'Dark Green', 'Dark Chocolate',
     'Ash Gray', 'Nardo Gray', 'Charcoal', 'Terracotta', 'Ivory White', 'Grass Green'],
-  'bambu-pla-wood': ['White Oak', 'Classic Birch', 'Clay Brown', 'Black Walnut', 'Ochre Yellow', 'Rosewood'],
+  'bambu-pla-wood': ['White Oak', 'Classic Birch', 'Clay Brown', 'Black Walnut', 'Ochre Yellow', 'Rosewood',
+    matte('Dark Green'), matte('Charcoal'), matte('Bone White'), matte('Nardo Gray'), matte('Ash Gray')],
   'polymaker-panchroma-matte': ['Muted Green', 'Army Beige', 'Earth Brown', 'Pastel Peanut', 'Wood Brown', 'Army Brown',
     'Army Dark Green', 'Muted White', 'Fossil Grey', 'Ash Grey', 'Charcoal Black', 'Army Light Green', 'Forest Green'],
 };
+
+/**
+ * The filament a combo or EXTRA_ORDER name stands for in the palettes of line `sourceId`:
+ * { line, f } with f = [name, hex] or [name, hex, TD] from js/filaments.js, or null if there is none.
+ */
+export function comboColor(sourceId, name) {
+  const k = name.indexOf(':');
+  const line = LINE_BY_ID[k < 0 ? sourceId : name.slice(0, k)];
+  const want = k < 0 ? name : name.slice(k + 1);
+  const f = line && line.colors.find((c) => c[0] === want);
+  return f ? { line, f } : null;
+}

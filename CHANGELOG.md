@@ -2,6 +2,19 @@
 
 All notable changes to CamoMesh are recorded here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.4.0 (2026-12-13)
+
+- **PLA Wood with some PLA Matte**: every pattern has a second Bambu Lab PLA Wood combination
+  (a third for Woodland) that keeps wood where a wood colour is close and takes PLA Matte for the
+  rest, mostly the greens, black, greys and whites PLA Wood lacks (Dark Green, Charcoal, Nardo Gray,
+  Ash Gray, Ivory White, and Caramel in Arid). The new ones are Oak & olive, Snowy birch, Walnut
+  forest, Oak forest, Sandstone, Flint, Forest pixels, Sage & oak, Weathered, Jungle wood, Field
+  oak, Moss & walnut and Green grain. The source is now called "Bambu Lab PLA Wood + Matte", each
+  card's tooltip names its PLA Matte colours, and every colour keeps its own filament line, so the
+  filament list after an export names the right spool.
+- "Add a colour" with PLA Wood palettes offers PLA Matte Dark Green, Charcoal, Bone White, Nardo
+  Gray and Ash Gray once the six wood colours are in use.
+
 ## 1.3.0 (2026-12-13)
 
 - **Rearrange** is now one row of the colours in layer order instead of a list of ready-made

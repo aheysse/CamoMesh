@@ -35,12 +35,14 @@ any server (`connect-src 'none'`). There are no dependencies, CDNs, web fonts, c
 - **2 to 10 colours:** remove any colour but the base (down to 2), or add extra layers in the
   pattern's own style, each on its own filament (up to 10). Each extra layer has its own noise, so
   adding or removing one leaves the others as they were.
-- **Ready-made filament palettes:** every pattern has named combinations made only from Bambu Lab
-  PLA Matte, Bambu Lab PLA Wood or Polymaker Panchroma Matte colours, shown as palette cards (for
-  example Transitional: Desert, Darker brown, Bone base, Tan & bone, Sage, Stone, Khaki, Arid, Earth
-  and Night in PLA Matte, and Oak & birch in PLA Wood). The
-  pattern's own colours and the *closest colours from any filament line* are offered too; the closest
-  match uses CIEDE2000 and prefers opaque filaments where the maker publishes TD.
+- **Ready-made filament palettes:** every pattern has named combinations of Bambu Lab PLA Matte,
+  Bambu Lab PLA Wood or Polymaker Panchroma Matte colours, shown as palette cards (for example
+  Transitional: Desert, Darker brown, Bone base, Tan & bone, Sage, Stone, Khaki, Arid, Earth and
+  Night in PLA Matte). PLA Wood has one all-wood combination per pattern and one that adds PLA Matte
+  where wood has no close match, mostly greens, black and greys (Oak & birch and Oak & olive for
+  Transitional). The pattern's own colours and the *closest colours from any filament line* are
+  offered too; the closest match uses CIEDE2000 and prefers opaque filaments where the maker
+  publishes TD.
 - **Rearrange:** the colours in use sit in one row in layer order (base, large shapes, small shapes,
   fine details, then any extra layers). Drag a colour along the row, or move it with the arrow keys,
   to paint another layer with it; the colours in between slide over. Each colour keeps its filament
