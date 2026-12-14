@@ -12,7 +12,7 @@ import { COMBOS, EXTRA_ORDER, SOURCE_LABELS, comboColor } from './combos.js';
 import { startHelpers } from './paintpool.js';
 import { planFilaments, lineOfPreset } from './core/projectfil.js';
 
-const VERSION = '1.10.0';
+const VERSION = '1.11.0';
 const STORE = 'camomesh.settings.v1';
 const $ = (id) => document.getElementById(id);
 const fmtInt = (n) => Math.round(n).toLocaleString('en-US').replace(/,/g, ' ');
@@ -23,7 +23,7 @@ const fmt1 = (n) => (Math.round(n * 10) / 10).toFixed(1);
 // what a first visit starts with, and what Reset settings goes back to
 const DEFAULT_SETTINGS = Object.freeze({
   pattern: 'transitional', seed: 7, scale: 1, rotation: 0, roughness: 1, minFeature: 1.2, resolution: 0.3, mode: 'plate',
-  recut: true, recutPreview: false,
+  recut: true, recutPreview: false, depth: 'auto',
 });
 
 const state = {
@@ -96,6 +96,7 @@ function applySettings(s, perPattern) {
   for (const k of ['seed', 'scale', 'rotation', 'roughness', 'minFeature', 'resolution']) if (Number.isFinite(+s[k])) st[k] = +s[k];
   if (s.mode === 'plate' || s.mode === 'whole') st.mode = s.mode;
   for (const k of ['recut', 'recutPreview']) if (typeof s[k] === 'boolean') st[k] = s[k];
+  if (s.depth === 'auto' || (Number.isInteger(s.depth) && s.depth >= 1 && s.depth <= 10)) st.depth = s.depth;
   if (perPattern && typeof perPattern === 'object') state.perPattern = perPattern;
   const n = PATTERN_BY_ID[st.pattern].colors.length;
   const pe = PATTERN_BY_ID[st.pattern];
@@ -752,7 +753,93 @@ function renderColorNote() {
     bodySlot() === 1 ? ', so give filament 1 to the colour you want for the rest of the model.' : ', the filament this object uses in the project.');
 }
 
+// ---------------------------------------------------------------- colour depth (plate side)
+
+/** How many layers deep the plate side's colour should go: a light colour over a darker filament
+ * behind it, or a see-through filament (TD of 2 mm or more), needs 3; anything else 2. */
+function suggestedDepth() {
+  const cols = state.settings.colors;
+  const plan = currentPlan();
+  let behind = null;                       // the filament the rest of the object prints in, after the export
+  if (plan) {
+    const slot = plan.body || bodySlot();
+    const ch = plan.changes.find((c) => c.slot === slot);
+    behind = ch ? ch.hex : (state.filaments.colours[slot - 1] || '').slice(0, 7);
+  } else {
+    const c = cols.find((x) => x.slot === bodySlot());
+    behind = c ? c.hex : null;
+  }
+  const Lb = behind && /^#[0-9a-f]{6}$/i.test(behind) ? lab(behind)[0] : null;
+  let n = 2;
+  for (const c of cols) {
+    if (Lb !== null && lab(c.hex)[0] - Lb > 35) n = 3;
+    const line = c.filament && LINE_BY_ID[c.filament.line];
+    const f = line && line.colors.find((x) => x[0] === c.filament.name);
+    if (f && f[2] >= 2) n = 3;
+  }
+  return n;
+}
+const depthLayers = () => (Number.isInteger(state.settings.depth) ? state.settings.depth : suggestedDepth());
+/** The depth of n layers in mm, when the project gives its layer heights. */
+function depthMm(n) {
+  const l = state.kind === '3mf' && state.target === 'project' && state.filaments ? state.filaments.layers : null;
+  return l && l.first && l.height ? l.first + (n - 1) * l.height : null;
+}
+function renderDepth() {
+  $('depth-row').hidden = state.settings.mode !== 'plate';
+  const sel = $('s-depth');
+  const mm = (n) => { const v = depthMm(n); return v ? ` (${v.toFixed(2)} mm)` : ''; };
+  const sug = suggestedDepth();
+  const opts = [['auto', `Suggested: ${sug} layers${mm(sug)}`]];
+  for (let n = 1; n <= 5; n++) opts.push([String(n), `${n} layer${n > 1 ? 's' : ''}${mm(n)}${n === 1 ? ', fastest' : n === 3 ? ', Bambu Studio’s default' : ''}`]);
+  const want = Number.isInteger(state.settings.depth) ? String(state.settings.depth) : 'auto';
+  if (sel.options.length !== opts.length || [...sel.options].some((o, i) => o.text !== opts[i][1])) {
+    sel.textContent = '';
+    for (const [v, t] of opts) sel.append(new Option(t, v));
+  }
+  sel.value = want;
+}
+$('s-depth').addEventListener('change', () => {
+  const v = $('s-depth').value;
+  state.settings.depth = v === 'auto' ? 'auto' : +v;
+  changed({ repaint: false });
+});
+
+// ---------------------------------------------------------------- setting descriptions (the i buttons)
+
+const tip = $('tip');
+let tipFor = null;
+function closeTip() {
+  if (!tipFor) return;
+  tipFor.setAttribute('aria-expanded', 'false');
+  tipFor.removeAttribute('aria-describedby');
+  tipFor = null;
+  tip.hidden = true;
+}
+function openTip(btn) {
+  closeTip();
+  tip.textContent = btn.dataset.tip;
+  tip.hidden = false;
+  const r = btn.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+  const x = Math.min(window.innerWidth - w - 8, Math.max(8, r.left + r.width / 2 - w / 2));
+  let y = r.bottom + 6;
+  if (y + h > window.innerHeight - 8) y = Math.max(8, r.top - h - 6);
+  tip.style.left = x + 'px';
+  tip.style.top = y + 'px';
+  btn.setAttribute('aria-expanded', 'true');
+  btn.setAttribute('aria-describedby', 'tip');
+  tipFor = btn;
+}
+for (const b of document.querySelectorAll('.info')) {
+  b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); if (tipFor === b) closeTip(); else openTip(b); });
+}
+document.addEventListener('click', (e) => { if (tipFor && !tip.contains(e.target)) closeTip(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeTip(); });
+window.addEventListener('resize', closeTip);
+document.addEventListener('scroll', closeTip, true);
+
 function updateNotes() {
+  renderDepth();
   const st = state.settings;
   const mn = $('mode-note');
   if (!state.loaded) mn.textContent = st.mode === 'plate'
@@ -1105,7 +1192,8 @@ $('btn-export').addEventListener('click', () => {
   const id = ++jobSeq;
   state.jobId = id;
   setBusy('Painting at full detail…', 0);
-  worker.postMessage({ type: 'export', id, settings: workerSettings(), target: state.kind === '3mf' ? state.target : 'new', bedW: 256, bedH: 256 });
+  worker.postMessage({ type: 'export', id, settings: workerSettings(), target: state.kind === '3mf' ? state.target : 'new', bedW: 256, bedH: 256,
+    depth: state.settings.mode === 'plate' ? depthLayers() : null });
 });
 
 function exportEnded() {
@@ -1223,9 +1311,18 @@ function showSummary(m) {
   const p = document.createElement('p');
   p.textContent = (m.stats.cut ? `The plate face was cut along the colour borders into ${fmtInt(m.stats.painted)} triangles (the model has ${fmtInt(m.stats.triangles)} now; its shape is unchanged).`
     : `${fmtInt(m.stats.painted)} triangles painted as ${fmtInt(m.stats.leaves)} pieces at ${m.stats.res.toFixed(2)} mm detail.`) +
-    (state.settings.mode === 'plate' ? ' In Bambu Studio, "Bottom paint penetration layers" sets how many layers deep the colour goes.' : '');
+    (state.settings.mode !== 'plate' ? '' : depthNote(m, intoProject));
   box.append(p);
   box.hidden = false;
+}
+
+/** What the summary says about the plate side's colour depth. */
+function depthNote(m, intoProject) {
+  const n = depthLayers(), v = depthMm(n);
+  const deep = `${n} layer${n > 1 ? 's' : ''}${v ? ` (${v.toFixed(2)} mm)` : ''}`;
+  if (intoProject && m.depthSet) return ` The colour goes ${deep} deep, set in the project.`;
+  if (intoProject && state.filaments && state.filaments.layers.depth === n) return ` The colour goes ${deep} deep, as the project already had it.`;
+  return ` In Bambu Studio, set "Bottom paint penetration layers" (process settings) to ${n} for the colour to go ${deep} deep.`;
 }
 
 // ---------------------------------------------------------------- header buttons

@@ -52,6 +52,24 @@ export function presetMatches(preset, line) {
   return p.includes(' ' + brand + ' ') || (brand === 'polymaker' && /panchroma|polylite/.test(p));
 }
 
+/**
+ * How many layers up a painted bed face colours (Bambu Studio's "Bottom paint penetration layers").
+ * Changes ps in place and lists the setting as changed from the process preset, as Bambu Studio
+ * does; returns false if the project has no such setting or it is already n.
+ */
+export function setColourDepth(ps, n) {
+  if (!ps || !('bottom_color_penetration_layers' in ps)) return false;
+  const v = String(n);
+  if (String(ps.bottom_color_penetration_layers) === v) return false;
+  ps.bottom_color_penetration_layers = v;
+  const d = ps.different_settings_to_system;
+  if (Array.isArray(d) && typeof d[0] === 'string') {
+    const keys = d[0].split(';').filter(Boolean);
+    if (!keys.includes('bottom_color_penetration_layers')) d[0] = [...keys, 'bottom_color_penetration_layers'].sort().join(';');
+  }
+  return true;
+}
+
 /** The filament line (of lines) a preset name belongs to, or null. */
 export function lineOfPreset(preset, lines) {
   return lines.find((l) => presetMatches(preset, l)) || null;

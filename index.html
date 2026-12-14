@@ -18,7 +18,7 @@
     <a class="brand" href="./">
       <img src="assets/icon.svg" alt="" width="30" height="30">
       <span class="brand-name">CamoMesh</span>
-      <span class="brand-ver" id="version">v1.10.0</span>
+      <span class="brand-ver" id="version">v1.11.0</span>
     </a>
     <span class="tagline">Camouflage paint for multi-colour 3D prints</span>
     <nav class="actions" aria-label="Page actions">
@@ -106,7 +106,7 @@
       <section class="panel">
         <h2>Colours</h2>
         <div class="field inline">
-          <label for="palette-source">Palettes from</label>
+          <span class="lab"><label for="palette-source">Palettes from</label><button type="button" class="info" data-info="palettes" aria-label="About palettes" aria-expanded="false" data-tip="Ready-made colour combinations. Pick a filament line to get real filament colours, the pattern’s own colours for the design colours, or the closest colours from any filament line.">i</button></span>
           <select id="palette-source"></select>
         </div>
         <div class="palettes" id="palettes" role="radiogroup" aria-label="Colour combinations"></div>
@@ -114,7 +114,7 @@
           <p class="arrange-title" id="arrange-title">Rearrange: drag a colour along the row to paint another layer with it</p>
           <ol class="arrange-row" id="arrange-list" aria-labelledby="arrange-title"></ol>
         </div>
-        <div class="colors-head" aria-hidden="true"><span>Colour</span><span>Amount</span><span>Filament</span></div>
+        <div class="colors-head"><span class="lab">Colour<button type="button" class="info" data-info="colour" aria-label="About the colours" aria-expanded="false" data-tip="Each row is one colour of the pattern, from the base up. Click the swatch to pick a filament colour by hand, or type a new name.">i</button></span><span class="lab">Amount<button type="button" class="info" data-info="amount" aria-label="About amount" aria-expanded="false" data-tip="How much of the surface the colour covers before the colours above it are painted. For dots and chips it sets how many there are instead.">i</button></span><span class="lab">Filament<button type="button" class="info" data-info="filament" aria-label="About filament numbers" aria-expanded="false" data-tip="Which slicer filament (AMS slot) prints the colour. Colours can share one. Faces that are not painted print in the object’s own filament.">i</button></span></div>
         <div id="colors" class="colors"></div>
         <div class="color-actions">
           <button type="button" id="btn-add-color" class="ghost addcolor">+ Add a colour</button>
@@ -124,22 +124,26 @@
       </section>
 
       <section class="panel">
-        <h2>Where to paint</h2>
+        <h2 class="lab">Where to paint<button type="button" class="info" data-info="where" aria-label="About where to paint" aria-expanded="false" data-tip="Plate side only paints the faces that lie on the bed, such as the top of a lid printed upside down, a few layers deep: few filament changes. Whole model paints every face, so every layer changes filament: much slower, with more purge.">i</button></h2>
         <div class="seg" role="radiogroup" aria-label="Where to paint">
           <label><input type="radio" name="mode" value="plate" checked><span>Plate side only</span></label>
           <label><input type="radio" name="mode" value="whole"><span>Whole model</span></label>
         </div>
         <p class="note" id="mode-note"></p>
+        <div class="field inline" id="depth-row">
+          <span class="lab"><label for="s-depth">Colour depth</label><button type="button" class="info" data-info="depth" aria-label="About colour depth" aria-expanded="false" data-tip="How many layers up from the bed the plate side’s colour goes (Bambu Studio’s “Bottom paint penetration layers”). More layers hide the model’s own filament better but add filament changes and time. 2 suits most matte colours; 3 when light colours sit over a darker filament, or for see-through ones. Painting into a Bambu Studio project sets it in the project.">i</button></span>
+          <select id="s-depth"></select>
+        </div>
       </section>
 
       <section class="panel">
         <h2>Size and layout</h2>
-        <div class="slider has-reset"><label for="s-scale">Pattern size</label><input type="range" id="s-scale" min="25" max="400" step="5" value="100"><output for="s-scale" id="o-scale">100%</output><button type="button" class="reset-one" data-reset="scale" title="Back to 100%" aria-label="Reset pattern size to 100%"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4.5h4.5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
-        <div class="slider has-reset"><label for="s-rotation">Rotation</label><input type="range" id="s-rotation" min="0" max="355" step="5" value="0"><output for="s-rotation" id="o-rotation">0°</output><button type="button" class="reset-one" data-reset="rotation" title="Back to 0°" aria-label="Reset rotation to 0°"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4.5h4.5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
-        <div class="slider has-reset"><label for="s-rough">Edge detail</label><input type="range" id="s-rough" min="0" max="1.5" step="0.05" value="1"><output for="s-rough" id="o-rough">1.00</output><button type="button" class="reset-one" data-reset="roughness" title="Back to 1.00" aria-label="Reset edge detail to 1.00"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4.5h4.5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
-        <div class="slider has-reset"><label for="s-minf">Smallest feature</label><input type="range" id="s-minf" min="0.6" max="4" step="0.1" value="1.2"><output for="s-minf" id="o-minf">1.2 mm</output><button type="button" class="reset-one" data-reset="minFeature" title="Back to 1.2 mm" aria-label="Reset smallest feature to 1.2 mm"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4.5h4.5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+        <div class="slider has-reset"><span class="lab"><label for="s-scale">Pattern size</label><button type="button" class="info" data-info="scale" aria-label="About pattern size" aria-expanded="false" data-tip="Scales the pattern: bigger for large models, smaller for small ones. Shapes never get thinner than Smallest feature.">i</button></span><input type="range" id="s-scale" min="25" max="400" step="5" value="100"><output for="s-scale" id="o-scale">100%</output><button type="button" class="reset-one" data-reset="scale" title="Back to 100%" aria-label="Reset pattern size to 100%"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4.5h4.5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+        <div class="slider has-reset"><span class="lab"><label for="s-rotation">Rotation</label><button type="button" class="info" data-info="rotation" aria-label="About rotation" aria-expanded="false" data-tip="Turns the pattern, for example to line long shapes up with a part.">i</button></span><input type="range" id="s-rotation" min="0" max="355" step="5" value="0"><output for="s-rotation" id="o-rotation">0°</output><button type="button" class="reset-one" data-reset="rotation" title="Back to 0°" aria-label="Reset rotation to 0°"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4.5h4.5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+        <div class="slider has-reset"><span class="lab"><label for="s-rough">Edge detail</label><button type="button" class="info" data-info="rough" aria-label="About edge detail" aria-expanded="false" data-tip="How ragged the edges of the shapes are: 0 is smooth, higher is rougher and more broken up.">i</button></span><input type="range" id="s-rough" min="0" max="1.5" step="0.05" value="1"><output for="s-rough" id="o-rough">1.00</output><button type="button" class="reset-one" data-reset="roughness" title="Back to 1.00" aria-label="Reset edge detail to 1.00"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4.5h4.5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+        <div class="slider has-reset"><span class="lab"><label for="s-minf">Smallest feature</label><button type="button" class="info" data-info="minf" aria-label="About smallest feature" aria-expanded="false" data-tip="The thinnest shape kept: thinner specks and slivers are removed, so every piece prints cleanly. About three line widths: 1.2 mm for a 0.4 mm nozzle, 1.8 mm for a 0.6 mm one.">i</button></span><input type="range" id="s-minf" min="0.6" max="4" step="0.1" value="1.2"><output for="s-minf" id="o-minf">1.2 mm</output><button type="button" class="reset-one" data-reset="minFeature" title="Back to 1.2 mm" aria-label="Reset smallest feature to 1.2 mm"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4.5h4.5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
         <div class="field inline">
-          <label for="s-seed">Layout</label>
+          <span class="lab"><label for="s-seed">Layout</label><button type="button" class="info" data-info="seed" aria-label="About layout" aria-expanded="false" data-tip="Picks another arrangement of the same pattern; the dice picks one at random. The same number gives the same layout again.">i</button></span>
           <span class="seedbox">
             <input type="number" id="s-seed" min="0" max="999999" step="1" value="7">
             <button type="button" id="btn-dice" title="Random layout" aria-label="Random layout">
@@ -152,15 +156,18 @@
 
       <section class="panel">
         <h2>Export</h2>
-        <div class="slider"><label for="s-res">Paint detail</label><input type="range" id="s-res" min="0.15" max="1" step="0.05" value="0.3"><output for="s-res" id="o-res">0.30 mm</output></div>
+        <div class="slider"><span class="lab"><label for="s-res">Paint detail</label><button type="button" class="info" data-info="res" aria-label="About paint detail" aria-expanded="false" data-tip="How finely the colour borders follow the pattern. With Smooth borders on, it sets how small the triangles get along the borders; with it off, the size of the paint’s steps. 0.3 mm is finer than a 0.4 mm nozzle prints.">i</button></span><input type="range" id="s-res" min="0.15" max="1" step="0.05" value="0.3"><output for="s-res" id="o-res">0.30 mm</output></div>
         <div class="opts">
-          <label class="check" title="Cuts the painted faces into new triangles along the colour borders, so they come out smooth in the slicer. The model's shape stays the same."><input type="checkbox" id="opt-recut" checked> Smooth borders (cuts the faces)</label>
-          <label class="check" title="Shows the cut borders in the preview too. Slower on big models."><input type="checkbox" id="opt-recut-preview"> Smooth borders in the preview</label>
+          <span class="lab"><label class="check"><input type="checkbox" id="opt-recut" checked> Smooth borders (cuts the faces)</label><button type="button" class="info" data-info="recut" aria-label="About smooth borders" aria-expanded="false" data-tip="Cuts the painted faces into new triangles along the colour borders, so the borders are smooth in the slicer and slice to simpler, faster paths. The model’s shape doesn’t change, but it gets more triangles. Off keeps the model’s triangles exactly as they were.">i</button></span>
+          <span class="lab"><label class="check"><input type="checkbox" id="opt-recut-preview"> Smooth borders in the preview</label><button type="button" class="info" data-info="recutPreview" aria-label="About smooth borders in the preview" aria-expanded="false" data-tip="Shows the cut borders in the 3D view too; slower on big models. Turn on Wireframe below the view to see the triangles.">i</button></span>
         </div>
         <p class="note" id="recut-note" hidden></p>
-        <div class="seg" id="target-row" role="radiogroup" aria-label="What to download" hidden>
-          <label><input type="radio" name="target" value="project" checked><span>Paint into this project</span></label>
-          <label><input type="radio" name="target" value="new"><span>New 3MF, this object</span></label>
+        <div class="segrow" id="target-row" hidden>
+          <div class="seg" role="radiogroup" aria-label="What to download">
+            <label><input type="radio" name="target" value="project" checked><span>Paint into this project</span></label>
+            <label><input type="radio" name="target" value="new"><span>New 3MF, this object</span></label>
+          </div>
+          <button type="button" class="info" data-info="target" aria-label="About what to download" aria-expanded="false" data-tip="Paint into this project keeps its plates, settings and other objects, paints the chosen object and sets up the filaments. New 3MF saves just this object, to import into a slicer project.">i</button>
         </div>
         <p class="note" id="target-note" hidden></p>
         <button type="button" id="btn-export" class="btn primary wide" disabled>
@@ -169,6 +176,8 @@
         </button>
         <div class="summary" id="summary" hidden></div>
       </section>
+
+      <div class="tip" id="tip" role="tooltip" hidden></div>
 
       <footer class="foot">
         <p>CamoMesh writes the colour paint data that Bambu Studio, OrcaSlicer and PrusaSlicer save from their painting tools. It has been tested with Bambu Studio. The patterns are original and generated on your computer.</p>

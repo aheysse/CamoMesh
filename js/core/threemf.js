@@ -221,6 +221,9 @@ export async function read3MF(buffer) {
       count: filamentColours.length, colours: filamentColours.slice(),
       presets: Array.isArray(projectSettings.filament_settings_id) ? projectSettings.filament_settings_id.slice() : [],
       users, names: objects.map((o) => o.name), ids: objects.map((o) => o.objectid), supports,
+      // layer heights and how deep painted bed faces colour (Bambu: bottom_color_penetration_layers)
+      layers: { first: +projectSettings.initial_layer_print_height || null, height: +projectSettings.layer_height || null,
+        depth: +projectSettings.bottom_color_penetration_layers || null },
     };
   }
   return { kind: '3mf', entries, root, texts, models, parts, objects, flavour, filamentColours, projectSettings, projectSettingsText,

@@ -123,6 +123,11 @@ Pebble in other palettes:
   the painted object's filament.
 - **Controls** for size, rotation, edge detail, smallest feature and layout (seed), each with a
   button that puts it back to its default, a live preview, and per-colour amount and filament number.
+  An *i* button next to each setting describes it.
+- **Colour depth** (plate side): how many layers up the colour goes, with a suggested value (2, or 3
+  when a light colour sits over a darker filament or a filament is see-through) and the depth in mm
+  from the project's layer heights. Painting into a Bambu Studio project sets it there ("Bottom paint
+  penetration layers"); for a new 3MF the summary says what to set.
 - **2 to 10 colours:** remove any colour but the base (down to 2), or add extra layers in the
   pattern's own style, each on its own filament (up to 10). Each extra layer has its own noise, so
   adding or removing one leaves the others as they were.
@@ -189,7 +194,7 @@ use at most N cores, or `?threads=1` to paint without helpers.
 - **Bambu Studio / OrcaSlicer:** import the 3MF into a project with the filaments set up. The camo
   appears in the colour painting tool, where it can be touched up.
 - **Plate side:** the colour goes a few layers deep; Bambu Studio's *Bottom paint penetration
-  layers* (process settings) sets how many.
+  layers* (process settings) sets how many. CamoMesh's *Colour depth* sets it in a project it paints.
 - **Whole model:** every layer needs filament changes, so prints take much longer and purge more.
 - Painted colour changes need a prime tower. A plate that printed in one colour before has none, and
   the slicer's default spot may be on top of the model or off the bed: drag the tower to a free spot

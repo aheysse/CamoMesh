@@ -2,6 +2,19 @@
 
 All notable changes to CamoMesh are recorded here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.11.0 (2026-12-14)
+
+- **Descriptions**: an *i* button next to each setting (palettes, colour rows, where to paint, colour
+  depth, size and layout, paint detail, smooth borders and what to download) opens a short
+  description; it works by tap as well as by mouse.
+- **Colour depth** for the plate side: how many layers up the colour goes (Bambu Studio's "Bottom
+  paint penetration layers"), from 1 to 5, or a suggested value: 2, or 3 when a light colour sits over
+  a darker filament or a filament is see-through (TD of 2 mm or more). With a project loaded the menu
+  shows each choice in mm from its layer heights. Painting into a Bambu Studio project writes the
+  value into it (listed as changed from the process preset, as Bambu Studio does); for a new 3MF the
+  summary says what to set.
+- The info and reset buttons keep their size whatever the general button style.
+
 ## 1.10.0 (2026-12-14)
 
 - **Smooth borders on a whole model** too. The faces are split finer where the colours change

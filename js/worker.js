@@ -6,7 +6,7 @@
 import { parseSTL, parseOBJ } from './core/stl.js';
 import { read3MF, write3MF, writeProject } from './core/threemf.js';
 import { IDENTITY, mulAffine, transformMesh, bbox, plateFaces, rotationAxis, rotationToDown, translation, faceInfo, invertAffine, applyAffine } from './core/mesh.js';
-import { planFilaments, applyFilamentPlan, lineOfPreset } from './core/projectfil.js';
+import { planFilaments, applyFilamentPlan, lineOfPreset, setColourDepth } from './core/projectfil.js';
 import { LINE_BY_ID, FILAMENT_LINES } from './filaments.js';
 import { paintJob } from './core/job.js';
 import { PATTERNS, makeLabeler } from './core/patterns.js';
@@ -156,19 +156,29 @@ async function exportFile(msg) {
   const intoProject = msg.target === 'project' && src.pkg;
   const obj = src.objects[cur.index];
   // a project's filaments: recolour the ones only this object uses, add new ones for the rest
-  let plan = null, settingsFiles = null, planError = null;
-  if (intoProject && src.pkg.filaments && src.pkg.flavour === 'bambu') {
-    const colours = msg.settings.colors.map((c) => ({ slot: c.slot, hex: c.hex, name: c.name, line: LINE_BY_ID[c.line] || null }));
-    try {
-      const fil = src.pkg.filaments, body = obj.extruder || 1;
-      plan = planFilaments(fil, obj.pkgIndex, body, colours, lineOfPreset(fil.presets[body - 1], FILAMENT_LINES));
-      const done = applyFilamentPlan(src.pkg.projectSettings, src.pkg.modelSettingsText, plan, obj.objectid);
+  let plan = null, settingsFiles = null, planError = null, depthSet = false;
+  if (intoProject && src.pkg.projectSettings && src.pkg.flavour === 'bambu') {
+    let ps = null, ms = null;
+    if (src.pkg.filaments) {
+      const colours = msg.settings.colors.map((c) => ({ slot: c.slot, hex: c.hex, name: c.name, line: LINE_BY_ID[c.line] || null }));
+      try {
+        const fil = src.pkg.filaments, body = obj.extruder || 1;
+        plan = planFilaments(fil, obj.pkgIndex, body, colours, lineOfPreset(fil.presets[body - 1], FILAMENT_LINES));
+        ({ ps, ms } = applyFilamentPlan(src.pkg.projectSettings, src.pkg.modelSettingsText, plan, obj.objectid));
+      } catch (err) {
+        plan = null; ps = null; ms = null;
+        planError = err && err.message ? err.message : String(err);
+      }
+    }
+    // how deep the plate side's colour goes
+    if (msg.settings.mode === 'plate' && msg.depth >= 1 && msg.depth <= 10) {
+      if (!ps) ps = structuredClone(src.pkg.projectSettings);
+      depthSet = setColourDepth(ps, msg.depth);
+    }
+    if (ps) {
       const indent = /\n {4}"/.test(src.pkg.projectSettingsText || '') ? 4 : /\n\t"/.test(src.pkg.projectSettingsText || '') ? '\t' : 4;
-      settingsFiles = new Map([['Metadata/project_settings.config', JSON.stringify(done.ps, null, indent)]]);
-      if (done.ms && done.ms !== src.pkg.modelSettingsText) settingsFiles.set('Metadata/model_settings.config', done.ms);
-    } catch (err) {
-      plan = null; settingsFiles = null;
-      planError = err && err.message ? err.message : String(err);
+      settingsFiles = new Map([['Metadata/project_settings.config', JSON.stringify(ps, null, indent)]]);
+      if (ms && ms !== src.pkg.modelSettingsText) settingsFiles.set('Metadata/model_settings.config', ms);
     }
   }
   let settings = plan ? { ...msg.settings, colors: msg.settings.colors.map((c) => ({ ...c, slot: plan.slotOf.get(c.slot) || c.slot })) } : msg.settings;
@@ -198,7 +208,7 @@ async function exportFile(msg) {
   post({ type: 'progress', id, f: 1 });
   const painted = r.codes.reduce((s, c) => s + (c ? 1 : 0), 0);
   return [{ type: 'exported', id, bytes, filename: `${base} - camo.3mf`,
-    plan: plan ? { changes: plan.changes, body: plan.body, total: plan.total, count: plan.count } : null, planError,
+    plan: plan ? { changes: plan.changes, body: plan.body, total: plan.total, count: plan.count } : null, planError, depthSet,
     stats: { leaves: r.stats.leaves, painted, shareBySlot: r.stats.shareBySlot, res: r.stats.res, cut: !!r.mesh,
       triangles: r.mesh ? r.mesh.indices.length / 3 : cur.mesh.indices.length / 3 } }, [bytes.buffer]];
 }

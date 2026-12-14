@@ -16,7 +16,7 @@ import { boxMesh, cylinderMesh } from './testmeshes.mjs';
 import { SAMPLES } from '../js/samples.js';
 import { prepare, runTask } from '../js/core/tasks.js';
 import { writeSTL, parseSTL } from '../js/core/stl.js';
-import { planFilaments, applyFilamentPlan, presetMatches, codeStates, lineOfPreset } from '../js/core/projectfil.js';
+import { planFilaments, applyFilamentPlan, presetMatches, codeStates, lineOfPreset, setColourDepth } from '../js/core/projectfil.js';
 import { LINE_BY_ID, FILAMENT_LINES } from '../js/filaments.js';
 
 const args = process.argv.slice(2);
@@ -279,6 +279,11 @@ for (const [name, mesh, pattern, extra, mode] of [
   check(doneP.ps.filament_settings_id.join() === 'Bambu PLA Matte @BBL A1,Bambu PLA Basic @BBL A1,Bambu PLA Matte @BBL A1,Bambu PLA Matte @BBL A1,'
     + 'Bambu PLA Matte @BBL A1,Bambu PLA Matte @BBL A1,Bambu PLA Matte @BBL A1' && planP.changes.every((c) => c.assumed),
   `pattern colours get the object's material: ${doneP.ps.filament_settings_id}`);
+  // the plate side's colour depth, listed as changed from the process preset like Bambu Studio does
+  const pd = { bottom_color_penetration_layers: '3', different_settings_to_system: ['brim_type;wall_loops', '', 'm'] };
+  check(setColourDepth(pd, 2) && pd.bottom_color_penetration_layers === '2' && pd.different_settings_to_system[0] === 'bottom_color_penetration_layers;brim_type;wall_loops',
+    `setColourDepth: ${JSON.stringify(pd)}`);
+  check(!setColourDepth(pd, 2) && !setColourDepth({}, 2), 'setColourDepth leaves a project alone when there is nothing to change');
   // several values per filament (02.09, two nozzles): a filament that has the colour already is reused
   const V = 6;
   const ps2 = {
