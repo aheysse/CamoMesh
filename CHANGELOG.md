@@ -2,6 +2,19 @@
 
 All notable changes to CamoMesh are recorded here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.6.0 (2026-12-14)
+
+- **Sky Blue in the icy palettes** (Bambu Lab PLA Matte): Glacier and Frost use Sky Blue for their
+  small shapes, and Sea ice is now all blues (Ice Blue, Sky Blue, Marine Blue and Dark Blue) with
+  white as its fifth colour.
+- **Cold and winter palettes for Polymaker Panchroma Matte**: Glacier, Sea ice, and Polar night or
+  Frost for every pattern, from Cotton White, Pastel Ice, Sky Blue, Sapphire Blue, Muted Blue,
+  Army Blue, Fossil Grey and Charcoal Black. Cotton White is see-through (TD 4.1), so it is only
+  ever the base.
+- **Arid and tropical colourways of Transitional**: Arid sand (sand, pale brown and caramel with
+  soft brown branches, no green) and Tropical (dark green with dark brown, bright green and black),
+  in both matte lines and in the pattern's own colours.
+
 ## 1.5.0 (2026-12-13)
 
 - **Cold and winter palettes** in Bambu Lab PLA Matte: three more combinations for every pattern,

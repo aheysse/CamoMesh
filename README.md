@@ -38,12 +38,13 @@ any server (`connect-src 'none'`). There are no dependencies, CDNs, web fonts, c
 - **Ready-made filament palettes:** every pattern has named combinations of Bambu Lab PLA Matte,
   Bambu Lab PLA Wood or Polymaker Panchroma Matte colours, shown as palette cards (for example
   Transitional: Desert, Darker brown, Bone base, Tan & bone, Sage, Stone, Khaki, Arid, Earth and
-  Night in PLA Matte). Every pattern also has cold and winter PLA Matte cards made only of blues,
-  greys and whites: Glacier, Sea ice, and Polar night or Frost. PLA Wood has one all-wood
-  combination per pattern and one that adds PLA Matte where wood has no close match, mostly greens,
-  black and greys (Oak & birch and Oak & olive for Transitional). The pattern's own colours and the
-  *closest colours from any filament line* are offered too; the closest match uses CIEDE2000 and
-  prefers opaque filaments where the maker publishes TD.
+  Night in PLA Matte). Transitional also has an arid and a tropical colourway (Arid sand and
+  Tropical) in both matte lines. Every pattern has cold and winter cards in both matte lines, made
+  only of blues, greys and whites: Glacier, Sea ice, and Polar night or Frost. PLA Wood has one
+  all-wood combination per pattern and one that adds PLA Matte where wood has no close match, mostly
+  greens, black and greys (Oak & birch and Oak & olive for Transitional). The pattern's own colours
+  and the *closest colours from any filament line* are offered too; the closest match uses
+  CIEDE2000 and prefers opaque filaments where the maker publishes TD.
 - **Rearrange:** the colours in use sit in one row in layer order (base, large shapes, small shapes,
   fine details, then any extra layers). Drag a colour along the row, or move it with the arrow keys,
   to paint another layer with it; the colours in between slide over. Each colour keeps its filament

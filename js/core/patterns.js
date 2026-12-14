@@ -401,6 +401,8 @@ export const PATTERNS = [
       'Darker brown': ['#E8DBB7', '#68724D', '#7D6556', '#4D3324'],
       'Bone base': ['#CBC6B8', '#68724D', '#AE835B', '#4D3324'],
       'Night': ['#4A4C4A', '#2E302E', '#6A6C68', '#151515'],
+      'Arid sand': ['#DDCCA8', '#C9AF95', '#A98762', '#7A614D'],
+      'Tropical': ['#4E5B34', '#22281C', '#6F9B40', '#5A4330'],
     } },
   { id: 'alpine', name: 'Alpine snow', gen: 'transitional',
     blurb: 'Mostly white with light grey patches and sparse dark branches, for snow and rock.',
