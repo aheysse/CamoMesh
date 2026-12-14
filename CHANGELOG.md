@@ -8,6 +8,8 @@ All notable changes to CamoMesh are recorded here. Versions follow [Semantic Ver
   colours, sliders and painting mode back to their defaults, and clears saved colours for other
   patterns. The message it shows has an Undo button.
 - The chosen pattern's gallery tile shows the colours in use from the moment the page loads.
+- Transitional and Alpine snow, whole-model painting: each branch piece now has a rounded end, as on
+  the plate side, instead of being cut off flat or at an angle. Plate-side paint is unchanged.
 
 ## 1.0.0 (2026-12-13)
 

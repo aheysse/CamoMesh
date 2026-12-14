@@ -45,10 +45,10 @@ function makeWarp(ctx, i0, amp, size) {
 }
 
 /**
- * Distance-to-zero-line "band" of a scalar field f, measured along the surface:
- * |f| / |grad f projected on the surface|. Returns halfWidth - distance (> 0 inside).
+ * Distance from (x, y, z) to the zero line of a scalar field f, measured along the surface:
+ * |f| / |grad f projected on the surface| (first order).
  */
-function band(f, x, y, z, nx, ny, nz, halfWidth) {
+function surfDist(f, x, y, z, nx, ny, nz) {
   const h = 0.02;
   const f0 = f(x, y, z);
   let gx = (f(x + h, y, z) - f0) / h;
@@ -57,7 +57,12 @@ function band(f, x, y, z, nx, ny, nz, halfWidth) {
   const d = gx * nx + gy * ny + gz * nz;
   gx -= d * nx; gy -= d * ny; gz -= d * nz;
   const g = Math.hypot(gx, gy, gz);
-  return halfWidth - Math.abs(f0) / Math.max(g, 1e-9);
+  return Math.abs(f0) / Math.max(g, 1e-9);
+}
+
+/** A band of half-width halfWidth around f's zero line: halfWidth - distance (> 0 inside). */
+function band(f, x, y, z, nx, ny, nz, halfWidth) {
+  return halfWidth - surfDist(f, x, y, z, nx, ny, nz);
 }
 
 /** Cellular "chips": ellipses (ellipsoids in 3D) around one random site per cell. */
@@ -136,13 +141,14 @@ const GENERATORS = {
     const ta = 8 * D2R, ca = Math.cos(ta), sa = Math.sin(ta);
     const w = [0, 0, 0], w2 = [0, 0, 0];
     const twigKeep = noiseAbove(o.amount(3, 0.34));
+    const twigCut = (x, y, z) => iso(nK, x, y, z, 5) - twigKeep;       // > 0 where the branches are kept
     const twigField = (x, y, z) => { warp(x, y, z, w2); return aniso(nT, x + 0.6 * w2[0], y + 0.6 * w2[1], z + 0.6 * w2[2], 4, 9, 6, ca, sa); };
     const c1 = Math.cos(20 * D2R), s1 = Math.sin(20 * D2R);
     const XK = o.extraKs, XN = XK.map((k) => [xNoise(ctx, k), xNoise(ctx, k, 1)]), XF = XK.map((k) => EXTRA_SIZE[k % EXTRA_SIZE.length]);
     return {
       layers: [{ color: 1, calibrate: true }, { color: 2, calibrate: true }, { color: 3, calibrate: false }],
       extraLayer: { at: 2, calibrate: true },
-      eval(x, y, z, nx, ny, nz, out) {
+      eval(x, y, z, nx, ny, nz, out, flat) {
         warp(x, y, z, w);
         const g = aniso(nG, x + w[0], y + w[1], z + w[2], 10, 13, 11, c1, s1) + 0.5 * aniso(nG2, x, y, z, 3.2, 4.2, 3.6, c1, s1)
           + 0.25 * iso(nE1, x, y, z, 1.8) * o.rough;
@@ -154,9 +160,18 @@ const GENERATORS = {
           out[3 + m] = aniso(XN[m][0], x + w[0], y + w[1], z + w[2], 5.5 * f, 7.5 * f, 6.5 * f, s1, c1)
             + 0.45 * iso(XN[m][1], x, y, z, 2.2 * f) * o.rough + 0.35 * (XK[m] % 2 ? out[1] : g);
         }
-        if (iso(nK, x, y, z, 5) <= twigKeep) { out[2] = -1; return; }
+        const cut = twigCut(x, y, z);
+        if (cut <= 0) { out[2] = -1; return; }
         const width = Math.max(o.minFeature, Math.min(4.2, Math.max(2.2, 2.8 * (1 + 0.35 * iso(nW, x, y, z, 6)))));
-        out[2] = band(twigField, x, y, z, nx, ny, nz, width / 2);
+        let half = width / 2;
+        // On the plate side the clean-up rounds off each piece where it is cut; a whole model has no
+        // clean-up, so give the pieces round ends here: within one half-width of the cut, the branch
+        // narrows like a semicircle.
+        if (!flat) {
+          const d = surfDist(twigCut, x, y, z, nx, ny, nz);
+          if (d < half) half = Math.sqrt(d * (2 * half - d));
+        }
+        out[2] = band(twigField, x, y, z, nx, ny, nz, half);
       },
     };
   },
