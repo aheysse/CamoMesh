@@ -55,6 +55,7 @@ different.
 </tr>
 <tr>
 <td align="center" valign="top" width="33%"><img src="docs/samples/pebble.png" width="220" alt="Pebble pattern in Desert Tan, Caramel, Dark Brown, Dark Chocolate"><br><b>Pebble</b>, Arid stone palette<br><sub>Bambu Lab PLA Matte: Desert Tan, Caramel, Dark Brown, Dark Chocolate</sub></td>
+<td align="center" valign="top" width="33%"><img src="docs/samples/pebble-bold.png" width="220" alt="Pebble bold pattern in Desert Tan, Dark Brown, Dark Green, Charcoal"><br><b>Pebble bold</b>, Bold earth palette<br><sub>Bambu Lab PLA Matte: Desert Tan, Dark Brown, Dark Green, Charcoal</sub></td>
 </tr>
 </table>
 
@@ -96,11 +97,13 @@ Pebble in other palettes:
 
 ## Features
 
-- **13 original patterns:** Transitional, Alpine snow, Woodland, Arid three-colour, Rock chip,
+- **14 original patterns:** Transitional, Alpine snow, Woodland, Arid three-colour, Rock chip,
   Digital woodland, Digital desert, Urban blocks, Tiger stripe, Splinter, Dappled spots,
-  Brushstroke and Pebble, each with several palettes and editable colours. Pebble builds every
-  colour from whole, irregular stone shapes that group into clumps, and comes in many colourways
-  (arid and urban stone, foliage, forest floor, bold earth, grey stone, pale and the cold cards).
+  Brushstroke, Pebble and Pebble bold, each with several palettes and editable colours. Pebble builds
+  every colour from whole, irregular stone shapes that group into clumps, and comes in many
+  colourways (arid and urban stone, foliage, forest floor, bold earth, grey stone, pale and the cold
+  cards); Pebble bold has bigger, higher-contrast clumps with fewer stray stones. *Pattern size*
+  makes either finer or coarser; the stones never get smaller than *Smallest feature* allows.
 - **Plate side or whole model.** Patterns are defined as 3D fields, so a whole model is painted
   without seams. The plate side is painted from the same field in the bed plane, with a clean-up pass
   that removes specks and slivers too thin to print.

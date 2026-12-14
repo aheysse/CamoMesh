@@ -2,6 +2,12 @@
 
 All notable changes to CamoMesh are recorded here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.9.0 (2026-12-14)
+
+- **Pebble bold**, a second pebble pattern: bigger stones in bigger, higher-contrast clumps, with
+  fewer stray stones, for a bolder look at a distance. It has the same colourways as Pebble, with
+  Bold earth first (Bambu Lab PLA Matte and Polymaker Panchroma Matte). Pebble itself is unchanged.
+
 ## 1.8.1 (2026-12-14)
 
 - **Fixed:** painting a project with colours that are not filaments (the pattern's own colours)

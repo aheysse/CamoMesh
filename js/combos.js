@@ -17,7 +17,7 @@ export const COMBOS = {
   // night's place on Alpine snow and where a dark grey-and-navy card exists. Transitional also has
   // an arid colourway (Arid sand, no green) and a tropical one (Tropical, dark and bright greens).
   // Pebble has colourways for many places: arid and urban stone, foliage, forest floor, bold earth,
-  // grey stone and pale.
+  // grey stone and pale; Pebble bold has the same, with Bold earth first.
   // Polymaker's Cotton White is see-through (TD 4.1), so it is only ever a base there.
   'bambu-pla-matte': {
     transitional: [
@@ -148,6 +148,19 @@ export const COMBOS = {
       ['Frost', ['Ash Gray', 'Ivory White', 'Sky Blue', 'Charcoal', 'Ice Blue']],
       ['Sea ice', ['Ice Blue', 'Sky Blue', 'Marine Blue', 'Dark Blue', 'Ivory White']],
     ],
+    'pebble-bold': [
+      ['Bold earth', ['Desert Tan', 'Dark Brown', 'Dark Green', 'Charcoal', 'Bone White']],
+      ['Arid stone', ['Desert Tan', 'Caramel', 'Dark Brown', 'Dark Chocolate', 'Bone White']],
+      ['Urban stone', ['Bone White', 'Ash Gray', 'Dark Brown', 'Charcoal', 'Desert Tan']],
+      ['Foliage', ['Desert Tan', 'Dark Green', 'Dark Brown', 'Dark Chocolate', 'Caramel']],
+      ['Forest floor', ['Dark Green', 'Dark Brown', 'Desert Tan', 'Charcoal', 'Caramel']],
+      ['Grey stone', ['Ash Gray', 'Nardo Gray', 'Dark Blue', 'Charcoal', 'Bone White']],
+      ['Pale', ['Ivory White', 'Bone White', 'Ash Gray', 'Nardo Gray', 'Desert Tan']],
+      ['Tan & bone', ['Bone White', 'Desert Tan', 'Dark Green', 'Dark Brown', 'Caramel']],
+      ['Glacier', ['Ivory White', 'Ice Blue', 'Sky Blue', 'Dark Blue', 'Ash Gray']],
+      ['Frost', ['Ash Gray', 'Ivory White', 'Sky Blue', 'Charcoal', 'Ice Blue']],
+      ['Sea ice', ['Ice Blue', 'Sky Blue', 'Marine Blue', 'Dark Blue', 'Ivory White']],
+    ],
   },
   // PLA Wood has six wood tones and no greens or greys. The first combo of each pattern is all wood,
   // matched to its layers from light to dark (Classic Birch stands in for olive, Black Walnut for
@@ -204,6 +217,10 @@ export const COMBOS = {
       ['Green grain', ['White Oak', matte('Dark Green'), 'Black Walnut', matte('Charcoal'), 'Classic Birch']],
     ],
     pebble: [
+      ['Riverbed', ['White Oak', 'Classic Birch', 'Clay Brown', 'Black Walnut', 'Ochre Yellow']],
+      ['Mossy stones', ['White Oak', 'Classic Birch', matte('Dark Green'), 'Black Walnut', 'Clay Brown']],
+    ],
+    'pebble-bold': [
       ['Riverbed', ['White Oak', 'Classic Birch', 'Clay Brown', 'Black Walnut', 'Ochre Yellow']],
       ['Mossy stones', ['White Oak', 'Classic Birch', matte('Dark Green'), 'Black Walnut', 'Clay Brown']],
     ],
@@ -291,6 +308,16 @@ export const COMBOS = {
       ['Sea ice', ['Pastel Ice', 'Sky Blue', 'Sapphire Blue', 'Army Blue', 'Cotton White']],
     ],
     pebble: [
+      ['Arid stone', ['Army Beige', 'Pastel Peanut', 'Army Brown', 'Charcoal Black', 'Muted White']],
+      ['Foliage', ['Muted Green', 'Army Dark Green', 'Earth Brown', 'Charcoal Black', 'Pastel Peanut']],
+      ['Grey stone', ['Fossil Grey', 'Ash Grey', 'Army Blue', 'Charcoal Black', 'Muted White']],
+      ['Pale', ['Cotton White', 'Muted White', 'Fossil Grey', 'Ash Grey', 'Army Beige']],
+      ['Glacier', ['Cotton White', 'Pastel Ice', 'Sky Blue', 'Army Blue', 'Fossil Grey']],
+      ['Frost', ['Fossil Grey', 'Pastel Ice', 'Sky Blue', 'Charcoal Black', 'Cotton White']],
+      ['Sea ice', ['Pastel Ice', 'Sky Blue', 'Sapphire Blue', 'Army Blue', 'Cotton White']],
+    ],
+    'pebble-bold': [
+      ['Bold earth', ['Army Beige', 'Army Brown', 'Army Dark Green', 'Charcoal Black', 'Muted White']],
       ['Arid stone', ['Army Beige', 'Pastel Peanut', 'Army Brown', 'Charcoal Black', 'Muted White']],
       ['Foliage', ['Muted Green', 'Army Dark Green', 'Earth Brown', 'Charcoal Black', 'Pastel Peanut']],
       ['Grey stone', ['Fossil Grey', 'Ash Grey', 'Army Blue', 'Charcoal Black', 'Muted White']],

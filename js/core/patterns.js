@@ -395,14 +395,17 @@ const GENERATORS = {
   // field read at the centre of the pebble a point is in, plus a random amount per pebble, so the
   // clumps' edges follow the pebbles. The large clumps go by groups of pebbles (the pebbles whose
   // centres share a larger cell), so their edges follow pebbles too. With no part of a pebble
-  // thinner than the pebble, it needs no clean-up and keeps its stony shapes.
+  // thinner than the pebble, it needs no clean-up and keeps its stony shapes. A gallery entry can set
+  // stone (stone size), clump (clump size), mottle (how much stones differ) and scatter (how many
+  // dark stones stray from the clumps), each a factor of 1 by default.
   pebble(ctx, o) {
+    const q = o.gen || {}, stone = q.stone ?? 1, clump = q.clump ?? 1, mottle = q.mottle ?? 1, scatter = q.scatter ?? 1;
     const warp = makeWarp(ctx, 1, 9, 30);
     const n1 = ctx.n(4), n1b = ctx.n(5), n2 = ctx.n(6), n2b = ctx.n(7), n3 = ctx.n(8), nU = ctx.n(9), nV = ctx.n(10), nT = ctx.n(11);
     // pebble sizes grow with the smallest feature, so they stay printable
-    const small = Math.max(2.85 * o.minFeature, 3.4), big = 1.6 * small;
+    const small = Math.max(2.85 * o.minFeature, 3.4) * stone, big = 1.6 * small;
     const w = [0, 0, 0], S = new Array(8).fill(0), G = new Array(8).fill(0);
-    const jit = 2.2 * o.rough;               // how much each pebble differs from its neighbours
+    const jit = 2.2 * o.rough * mottle;      // how much each pebble differs from its neighbours
     const XK = o.extraKs, XN = XK.map((k) => xNoise(ctx, k)), XF = XK.map((k) => EXTRA_SIZE[k % EXTRA_SIZE.length]);
     return {
       crisp: true,
@@ -415,13 +418,13 @@ const GENERATORS = {
         pebbleSite(719, px, py, pz, flat, small, S);
         pebbleSite(601, S[0], S[1], S[2], flat, big, G);       // the group the pebble belongs to
         warp(G[0], G[1], G[2], w);
-        out[0] = aniso(n1, G[0] + w[0], G[1] + w[1], G[2] + w[2], 18, 14, 16, 0.97, 0.26) + 0.45 * iso(n1b, G[0], G[1], G[2], 6)
+        out[0] = aniso(n1, G[0] + w[0], G[1] + w[1], G[2] + w[2], 18 * clump, 14 * clump, 16 * clump, 0.97, 0.26) + 0.45 * iso(n1b, G[0], G[1], G[2], 6 * clump)
           + jit * (G[3] - 0.5) + 0.5 * jit * (S[3] - 0.5);
         warp(S[0], S[1], S[2], w);
-        const g2 = aniso(n2, S[0] + w[0], S[1] + w[1], S[2] + w[2], 12, 9, 10, 0.9, -0.43) + 0.45 * iso(n2b, S[0], S[1], S[2], 5);
+        const g2 = aniso(n2, S[0] + w[0], S[1] + w[1], S[2] + w[2], 12 * clump, 9 * clump, 10 * clump, 0.9, -0.43) + 0.45 * iso(n2b, S[0], S[1], S[2], 5 * clump);
         out[1] = g2 + jit * (S[4] - 0.5);
         // dark pebbles: scattered, more of them in and around the small clumps
-        out[2] = 0.3 * g2 + 0.6 * iso(n3, S[0], S[1], S[2], 6) + 1.8 * jit * (hash4(S[5], S[6], S[7], 727) - 0.5);
+        out[2] = 0.3 * g2 + 0.6 * iso(n3, S[0], S[1], S[2], 6 * clump) + 1.8 * scatter * jit * (hash4(S[5], S[6], S[7], 727) - 0.5);
         for (let m = 0; m < XK.length; m++) {
           out[3 + m] = iso(XN[m], S[0], S[1], S[2], 11 * XF[m]) + jit * (hash4(S[5], S[6], S[7], 733 + 7 * XK[m]) - 0.5);
         }
@@ -565,6 +568,19 @@ export const PATTERNS = [
       'Pale': ['#E2DED3', '#C6C1B5', '#A39E92', '#77746C'],
       'Night': ['#55585A', '#3B4148', '#2A2F36', '#121416'],
     } },
+  { id: 'pebble-bold', name: 'Pebble bold', gen: 'pebble', genOpts: { stone: 1.2, clump: 1.35, mottle: 0.65, scatter: 0.8 },
+    blurb: 'Bigger, bolder clumps of stones with fewer strays, in strong contrast.',
+    colors: [['Light sand', '#D6CAAA'], ['Brown', '#7B6A4E'], ['Olive green', '#4C5A36'], ['Black', '#1F1D19']],
+    amounts: [null, 0.36, 0.28, 0.12],
+    roles: ['base', 'large clumps', 'small clumps', 'dark pebbles'],
+    extra: ['Pale stone', '#DED5C3', 0.12],
+    palettes: {
+      'Bold earth': ['#D6CAAA', '#7B6A4E', '#4C5A36', '#1F1D19'],
+      'Bold arid': ['#D9CBAA', '#A0825E', '#6B5440', '#2A2420'],
+      'Bold foliage': ['#A49E78', '#4F5C35', '#6E5238', '#1E1F19'],
+      'Bold grey': ['#B3B4B0', '#6E7378', '#3D434B', '#15171A'],
+      'Bold night': ['#4E5257', '#2E343B', '#1F242A', '#0D0E10'],
+    } },
 ];
 
 export const MIN_COLORS = 2, MAX_COLORS = 10;
@@ -611,6 +627,7 @@ export function makeLabeler(settings, calibrationSamples, flat, thresholds = nul
     amount: amountOf,
     extraKs,
   };
+  if (entry.genOpts) opts.gen = entry.genOpts;     // settings for a generator that several entries share
   const gen = GENERATORS[entry.gen](ctx, opts);
   const B = gen.layers.length;
   // the stack, bottom to top: the pattern's layers whose colour is in use, with the extra layers
