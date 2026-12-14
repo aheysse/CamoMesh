@@ -14,6 +14,7 @@ import { translation, transformMesh, bbox, plateFaces } from '../js/core/mesh.js
 import { PATTERNS } from '../js/core/patterns.js';
 import { boxMesh, cylinderMesh } from './testmeshes.mjs';
 import { SAMPLES } from '../js/samples.js';
+import { prepare, runTask } from '../js/core/tasks.js';
 import { writeSTL, parseSTL } from '../js/core/stl.js';
 
 const args = process.argv.slice(2);
@@ -165,6 +166,45 @@ for (const smp of SAMPLES) {
   const r = await paintJob(m, { pattern: 'transitional', seed: 7, mode: smp.mode, resolution: 0.6 }, { quality: 'preview' });
   check(r.stats.leaves > 0, `${smp.id}: no paint`);
   console.log(`sample ${smp.id}: ${ix.length / 3} triangles, ${(vol / 1000).toFixed(1)} cm3, ${r.stats.leaves} leaves`);
+}
+
+// shared painting: the same pieces the helper workers do, run here one after another with the data
+// copied as a message would be; every pattern must paint exactly as it does in one piece
+class LocalPool {
+  constructor(size) { this.size = size; }
+  async exec(setup, tasks, tick) {
+    const prep = prepare(structuredClone(setup));
+    const total = tasks.reduce((s, t) => s + (t.cost || 1), 0);
+    const out = [];
+    let done = 0;
+    for (const t of tasks) {
+      out.push(structuredClone(await runTask(prep, structuredClone(t.msg))));
+      done += t.cost || 1;
+      if (tick) await tick(done / total);
+    }
+    return out;
+  }
+}
+{
+  const sample = (id) => parseSTL(writeSTL(SAMPLES.find((x) => x.id === id).make()));
+  const meshes = [['lid', sample('lid'), 'plate'], ['sphere', sample('sphere'), 'whole'], ['rock', sample('rock'), 'whole']];
+  const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+  let jobs = 0;
+  for (const pat of PATTERNS) {
+    for (const [name, m, mode] of meshes) {
+      for (const quality of ['preview', 'export']) {
+        const settings = { pattern: pat.id, seed: 5, mode, resolution: mode === 'whole' ? 0.4 : 0.3 };
+        const one = await paintJob(m, settings, { quality, display: true });
+        const shared = await paintJob(m, settings, { quality, display: true, pool: new LocalPool(5), minWork: 0 });
+        const tag = `shared ${pat.id} ${name} ${quality}`;
+        check(same(one.codes, shared.codes), `${tag}: paint differs`);
+        check(one.stats.leaves === shared.stats.leaves, `${tag}: piece count differs`);
+        check(same(one.display.states, shared.display.states) && same(one.display.positions, shared.display.positions), `${tag}: preview differs`);
+        jobs++;
+      }
+    }
+  }
+  console.log(`shared painting: ${jobs} jobs painted in pieces and in one piece`);
 }
 
 console.log(failures ? `${failures} check(s) failed` : 'all checks passed');

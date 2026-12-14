@@ -23,6 +23,9 @@ paint encoding, also slice an exported file and compare it with `tools/gcodechec
 - **Real colour data only.** Filament colours must come from the maker's published values; record
   the source in [NOTICE.md](NOTICE.md).
 - **Geometry is never changed.** Painting only adds paint attributes to the triangles.
+- **Shared jobs paint exactly like one core.** Work given to helper workers goes through
+  `js/core/tasks.js`, the same code a single worker runs; the self-test compares the two for every
+  pattern. A speed-up must not change the paint (compare against the previous release).
 - Styles go in `css/app.css` (the CSP blocks inline style attributes); set styles from script through
   `element.style`.
 - Each source file starts with the SPDX licence header used in the others.

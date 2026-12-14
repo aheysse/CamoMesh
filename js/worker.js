@@ -9,13 +9,18 @@ import { IDENTITY, mulAffine, transformMesh, bbox, plateFaces, rotationAxis, rot
 import { paintJob } from './core/job.js';
 import { PATTERNS, makeLabeler } from './core/patterns.js';
 import { surfaceSamples } from './core/paint.js';
+import { PaintPool, Cancelled } from './paintpool.js';
 
 let src = null;        // { kind, name, pkg, objects: [{ name, plate, parts: [...] }] }
 let cur = null;        // the selected object, oriented and centred
 const snapshot = () => ({ cur, src });
 let latest = 0;        // newest paint job id; older jobs stop at their next pause
 
-class Cancelled extends Error {}
+
+// helper workers, started by the page and connected to this worker, share big painting jobs
+// between the CPU's cores; with fewer than two ready, this worker paints alone
+const pool = new PaintPool();
+const getPool = () => (pool.size >= 2 ? pool : null);
 const post = (msg, transfer) => self.postMessage(msg, transfer || []);
 
 function makeTick(id) {
@@ -122,7 +127,7 @@ function orient({ op, axis, angle, face }) {
 async function preview(msg) {
   const id = msg.id;
   latest = id;
-  const r = await paintJob(cur.mesh, msg.settings, { quality: msg.quality || 'preview', display: true, tick: makeTick(id) });
+  const r = await paintJob(cur.mesh, msg.settings, { quality: msg.quality || 'preview', display: true, tick: makeTick(id), pool: getPool() });
   const d = r.display;
   return [{ type: 'preview', id, positions: d.positions, states: d.states, overflow: d.overflow,
     stats: { leaves: r.stats.leaves, shareBySlot: r.stats.shareBySlot, res: r.stats.res, paintedArea: r.stats.paintedArea } },
@@ -145,7 +150,7 @@ async function exportFile(msg) {
     }
     mesh = { positions: cur.mesh.positions, indices };
   }
-  const r = await paintJob(mesh, msg.settings, { quality: 'export', display: false, tick: (f) => tick(f * 0.85) });
+  const r = await paintJob(mesh, msg.settings, { quality: 'export', display: false, tick: (f) => tick(f * 0.85), pool: getPool() });
   const base = src.name.replace(/\.[^.]+$/, '');
   let bytes;
   if (msg.target === 'project' && src.pkg) {
@@ -196,6 +201,7 @@ function thumbs({ w, h, mmPerPx, only, colors }) {
 
 self.onmessage = async (e) => {
   const msg = e.data;
+  if (msg.type === 'helper') { pool.add(msg.port); return; }   // a helper's channel, from the page
   try {
     let res;
     switch (msg.type) {

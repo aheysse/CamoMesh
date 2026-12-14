@@ -75,6 +75,10 @@ click **Export**.
 It needs a current browser with WebGL2, module workers and `CompressionStream` with `deflate-raw`:
 Chrome or Edge 103+, Firefox 114+, Safari 16.4+.
 
+Big jobs are shared between helper workers, one per CPU core (one core is left for the page, and at
+most 12 are used); the paint is exactly what one core would make. Add `?threads=N` to the address to
+use at most N cores, or `?threads=1` to paint without helpers.
+
 ## Using the result in a slicer
 
 - **Set up the filaments before importing a new 3MF.** The slicer needs at least as many filaments
@@ -109,6 +113,7 @@ There is no build step and there are no packages; Node 18 or later runs the tool
 | `index.html`, `css/`, `assets/` | The page |
 | `js/app.js` | The page controller (UI only) |
 | `js/worker.js` | The web worker that loads, paints and saves models |
+| `js/paintpool.js`, `js/painthelper.js` | Helper workers that share big painting jobs between CPU cores |
 | `js/viewer.js` | The WebGL2 viewer |
 | `js/core/` | Patterns, noise, paint encoding, mesh, STL/OBJ, 3MF and ZIP code, shared with the tools |
 | `js/combos.js`, `js/filaments.js` | Ready-made palettes and filament colours (`filaments.js` is generated) |
@@ -124,7 +129,8 @@ node tools/gcodecheck.mjs ...              # compare sliced G-code with the pain
 ```
 
 The self-test decodes every code it writes and checks that the leaves tile each triangle exactly,
-re-reads the 3MF, checks that the sample models are closed solids, and writes test files.
+re-reads the 3MF, checks that the sample models are closed solids, checks that every pattern paints
+exactly the same when a job is shared out in pieces, and writes test files.
 `--project file.3mf objectid slots` also paints into an existing project.
 
 Results with the Bambu Studio 02.09 command-line slicer, as the share of G-code paths matching the

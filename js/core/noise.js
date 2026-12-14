@@ -35,13 +35,16 @@ export class Noise3 {
     for (let i = 255; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const t = p[i]; p[i] = p[j]; p[j] = t; }
     this.P = new Uint16Array(512);
     for (let i = 0; i < 512; i++) this.P[i] = p[i & 255];
-    this.G = new Float64Array(512 * 3);
+    const G = new Float64Array(256 * 3);
     for (let i = 0; i < 256; i++) {
       let x, y, z, l;
       do { x = r() * 2 - 1; y = r() * 2 - 1; z = r() * 2 - 1; l = x * x + y * y + z * z; } while (l > 1 || l < 1e-4);
       l = Math.sqrt(l);
-      for (const k of [i, i + 256]) { this.G[k * 3] = x / l; this.G[k * 3 + 1] = y / l; this.G[k * 3 + 2] = z / l; }
+      G[i * 3] = x / l; G[i * 3 + 1] = y / l; G[i * 3 + 2] = z / l;
     }
+    // each corner's gradient by its hashed index, so a lookup needs no second permutation step
+    this.GX = new Float64Array(512); this.GY = new Float64Array(512); this.GZ = new Float64Array(512);
+    for (let h = 0; h < 512; h++) { const k = this.P[h] * 3; this.GX[h] = G[k]; this.GY[h] = G[k + 1]; this.GZ[h] = G[k + 2]; }
     this.scale = NORM;
   }
 
@@ -49,20 +52,19 @@ export class Noise3 {
     const fx = Math.floor(x), fy = Math.floor(y), fz = Math.floor(z);
     const xf = x - fx, yf = y - fy, zf = z - fz;
     const xi = fx & 255, yi = fy & 255, zi = fz & 255;
-    const P = this.P, G = this.G;
+    const P = this.P, GX = this.GX, GY = this.GY, GZ = this.GZ;
     const A = P[xi] + yi, AA = P[A] + zi, AB = P[A + 1] + zi;
     const B = P[xi + 1] + yi, BA = P[B] + zi, BB = P[B + 1] + zi;
     const u = fade(xf), v = fade(yf), w = fade(zf);
     const xf1 = xf - 1, yf1 = yf - 1, zf1 = zf - 1;
-    let k;
-    k = P[AA] * 3; const n000 = G[k] * xf + G[k + 1] * yf + G[k + 2] * zf;
-    k = P[BA] * 3; const n100 = G[k] * xf1 + G[k + 1] * yf + G[k + 2] * zf;
-    k = P[AB] * 3; const n010 = G[k] * xf + G[k + 1] * yf1 + G[k + 2] * zf;
-    k = P[BB] * 3; const n110 = G[k] * xf1 + G[k + 1] * yf1 + G[k + 2] * zf;
-    k = P[AA + 1] * 3; const n001 = G[k] * xf + G[k + 1] * yf + G[k + 2] * zf1;
-    k = P[BA + 1] * 3; const n101 = G[k] * xf1 + G[k + 1] * yf + G[k + 2] * zf1;
-    k = P[AB + 1] * 3; const n011 = G[k] * xf + G[k + 1] * yf1 + G[k + 2] * zf1;
-    k = P[BB + 1] * 3; const n111 = G[k] * xf1 + G[k + 1] * yf1 + G[k + 2] * zf1;
+    const n000 = GX[AA] * xf + GY[AA] * yf + GZ[AA] * zf;
+    const n100 = GX[BA] * xf1 + GY[BA] * yf + GZ[BA] * zf;
+    const n010 = GX[AB] * xf + GY[AB] * yf1 + GZ[AB] * zf;
+    const n110 = GX[BB] * xf1 + GY[BB] * yf1 + GZ[BB] * zf;
+    const n001 = GX[AA + 1] * xf + GY[AA + 1] * yf + GZ[AA + 1] * zf1;
+    const n101 = GX[BA + 1] * xf1 + GY[BA + 1] * yf + GZ[BA + 1] * zf1;
+    const n011 = GX[AB + 1] * xf + GY[AB + 1] * yf1 + GZ[AB + 1] * zf1;
+    const n111 = GX[BB + 1] * xf1 + GY[BB + 1] * yf1 + GZ[BB + 1] * zf1;
     const x00 = n000 + u * (n100 - n000), x10 = n010 + u * (n110 - n010);
     const x01 = n001 + u * (n101 - n001), x11 = n011 + u * (n111 - n011);
     const y0 = x00 + v * (x10 - x00), y1 = x01 + v * (x11 - x01);

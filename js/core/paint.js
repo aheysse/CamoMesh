@@ -68,8 +68,44 @@ function boxBlur(src, dst, w, h, r) {
 }
 
 /**
+ * One colour's share of each pixel after smoothing: its 0/1 mask blurred three times (about a
+ * Gaussian). Helpers work out one colour each with this; the vote between colours is done after.
+ */
+export function blurredShare(lab, k, W, H, r) {
+  const n = W * H, ind = new Float32Array(n), a = new Float32Array(n), b = new Float32Array(n);
+  for (let q = 0; q < n; q++) ind[q] = lab[q] === k ? 1 : 0;
+  boxBlur(ind, a, W, H, r); boxBlur(a, b, W, H, r); boxBlur(b, a, W, H, r);
+  return a;
+}
+
+/** The label of the grid pixel under (x, y), clamped to the grid. */
+export function rasterLookup({ x0, y0, h, W, H, data }) {
+  return (x, y) => {
+    const i = Math.min(W - 1, Math.max(0, Math.floor((x - x0) / h)));
+    const j = Math.min(H - 1, Math.max(0, Math.floor((y - y0) / h)));
+    return data[j * W + i];
+  };
+}
+
+/**
+ * Labels for rows j0..j1-1 of a plate grid { x0, y0, h, W, z0 }, written into out at offset off.
+ * Helpers fill rows with this too, so a grid filled in pieces is the same as one filled at once.
+ */
+export function rasterRows(labeler, grid, j0, j1, out = new Uint8Array((j1 - j0) * grid.W), off = 0) {
+  const { x0, y0, h, W, z0 } = grid;
+  for (let j = j0; j < j1; j++) {
+    const y = y0 + (j + 0.5) * h;
+    const o = off + (j - j0) * W;
+    for (let i = 0; i < W; i++) out[o + i] = labeler.label(x0 + (i + 0.5) * h, y, z0, 0, 0, -1);
+  }
+  return out;
+}
+
+/**
  * Labels on a grid over the plate faces, cleaned by a repeated Gaussian-weighted majority
  * vote (which removes specks and slivers thinner than about 1.4 sigma and rounds corners).
+ * opts.fill(grid, tick) and opts.shares(lab, colorCount, W, H, r), if given, fill the grid's labels
+ * and work out the smoothed colour shares instead (on helper workers); null means "do it here".
  */
 export async function plateRaster(mesh, select, labeler, colorCount, opts, tick) {
   const p = mesh.positions, ix = mesh.indices;
@@ -87,23 +123,26 @@ export async function plateRaster(mesh, select, labeler, colorCount, opts, tick)
   let h = opts.h;
   while (((x1 - x0) / h) * ((y1 - y0) / h) > (opts.maxPixels || 8e6)) h *= 1.25;
   const W = Math.ceil((x1 - x0) / h), H = Math.ceil((y1 - y0) / h);
-  let lab = new Uint8Array(W * H);
-  for (let j = 0; j < H; j++) {
-    const y = y0 + (j + 0.5) * h;
-    for (let i = 0; i < W; i++) lab[j * W + i] = labeler.label(x0 + (i + 0.5) * h, y, z0, 0, 0, -1);
-    if (tick && (j & 31) === 0) await tick(0.45 * j / H);
+  const grid = { x0, y0, h, W, H, z0 };
+  let lab = null;
+  if (opts.fill) lab = await opts.fill(grid, tick ? (f) => tick(0.45 * f) : null);
+  if (!lab) {
+    lab = new Uint8Array(W * H);
+    for (let j = 0; j < H; j += 32) {
+      rasterRows(labeler, grid, j, Math.min(H, j + 32), lab, j * W);
+      if (tick) await tick(0.45 * j / H);
+    }
   }
   const iters = sigma > 0 ? (opts.iters ?? 2) : 0;
   if (iters > 0) {
     // three box blurs approximate a Gaussian of this sigma
     const r = Math.max(1, Math.round((Math.sqrt(12 * (sigma / h) ** 2 / 3 + 1) - 1) / 2));
-    const ind = new Float32Array(W * H), a = new Float32Array(W * H), b = new Float32Array(W * H);
     for (let it = 0; it < iters; it++) {
       const best = new Float32Array(W * H).fill(-1);
       const next = new Uint8Array(W * H);
+      const shares = opts.shares ? await opts.shares(lab, colorCount, W, H, r) : null;
       for (let k = 0; k < colorCount; k++) {
-        for (let q = 0; q < W * H; q++) ind[q] = lab[q] === k ? 1 : 0;
-        boxBlur(ind, a, W, H, r); boxBlur(a, b, W, H, r); boxBlur(b, a, W, H, r);
+        const a = shares ? shares[k] : blurredShare(lab, k, W, H, r);
         const bias = k === opts.biasColor ? 1.15 : 1;
         for (let q = 0; q < W * H; q++) { const v = a[q] * bias; if (v > best[q]) { best[q] = v; next[q] = k; } }
         if (tick) await tick(0.45 + 0.5 * (it * colorCount + k + 1) / (iters * colorCount));
@@ -111,14 +150,9 @@ export async function plateRaster(mesh, select, labeler, colorCount, opts, tick)
       lab = next;
     }
   }
-  return {
-    x0, y0, h, W, H, data: lab,
-    lookup(x, y) {
-      const i = Math.min(W - 1, Math.max(0, Math.floor((x - x0) / h)));
-      const j = Math.min(H - 1, Math.max(0, Math.floor((y - y0) / h)));
-      return lab[j * W + i];
-    },
-  };
+  const raster = { x0, y0, h, W, H, data: lab };
+  raster.lookup = rasterLookup(raster);
+  return raster;
 }
 
 // ---------------------------------------------------------------- split-tree encoder

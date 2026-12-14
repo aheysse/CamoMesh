@@ -2,6 +2,17 @@
 
 All notable changes to CamoMesh are recorded here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.2.0 (2026-12-13)
+
+- **Faster painting on multi-core computers.** Big jobs are shared between helper workers (one per
+  core, one core left for the page, at most 12): rows of the plate-side grid, each colour's
+  smoothing, and runs of triangles. Previews and exports of big models are 3 to 5 times faster,
+  and the paint is exactly the same as painting on one core. `?threads=1` on the address turns
+  the helpers off.
+- The noise behind every pattern, and Transitional's branches, do less repeated work: about 6 %
+  faster on one core (10 to 14 % for Transitional), with identical results.
+- Fixed an error when the filament picker's line changed while the picker was closed.
+
 ## 1.1.0 (2026-12-13)
 
 - **Reset settings** button in the header (shortened to "Reset" on phones). It puts the pattern,

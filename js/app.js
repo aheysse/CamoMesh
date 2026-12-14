@@ -9,8 +9,9 @@ import { SAMPLES } from './samples.js';
 import { nearestColorName, lab, labDist } from './colornames.js';
 import { FILAMENT_LINES, LINE_BY_ID } from './filaments.js';
 import { COMBOS, EXTRA_ORDER } from './combos.js';
+import { startHelpers } from './paintpool.js';
 
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 const STORE = 'camomesh.settings.v1';
 const $ = (id) => document.getElementById(id);
 const fmtInt = (n) => Math.round(n).toLocaleString('en-US').replace(/,/g, ' ');
@@ -154,6 +155,19 @@ worker.onmessage = (e) => {
   }
 };
 worker.onerror = (e) => toast('The painting worker stopped: ' + (e.message || 'unknown error') + '. Reload the page to try again.', 'error');
+
+// Helper workers share big painting jobs between the CPU's cores (one core stays free for the
+// page). They start shortly after the page loads, or with the first model. ?threads=N on the
+// address limits painting to N cores; ?threads=1 paints in the painting worker alone.
+let helpersStarted = false;
+function ensureHelpers() {
+  if (helpersStarted) return;
+  helpersStarted = true;
+  const asked = Math.floor(+new URLSearchParams(location.search).get('threads'));
+  const cores = asked >= 1 ? asked : Math.min(13, navigator.hardwareConcurrency || 2);
+  if (cores >= 3) startHelpers(worker, cores - 1);
+}
+setTimeout(ensureHelpers, 1500);
 
 // ---------------------------------------------------------------- viewer
 
@@ -415,6 +429,7 @@ function openFilamentPicker(i, anchor, nativePick) {
   if (cur) cur.focus();
 }
 function renderFilamentGrid() {
+  if (!pickerFor) return;                          // the picker was closed in the meantime
   const { i } = pickerFor;
   const c = state.settings.colors[i];
   const line = LINE_BY_ID[$('fpop-line').value];
@@ -767,6 +782,7 @@ function updateExportButton() {
 // ---------------------------------------------------------------- loading
 
 async function loadBuffer(name, buffer) {
+  ensureHelpers();
   setBusy('Reading ' + name + '…', 0.1);
   shownPlateSide = false;
   $('summary').hidden = true;

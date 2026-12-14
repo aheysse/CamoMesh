@@ -48,9 +48,8 @@ function makeWarp(ctx, i0, amp, size) {
  * Distance from (x, y, z) to the zero line of a scalar field f, measured along the surface:
  * |f| / |grad f projected on the surface| (first order).
  */
-function surfDist(f, x, y, z, nx, ny, nz) {
+function surfDist(f, x, y, z, nx, ny, nz, f0 = f(x, y, z)) {   // f0: f here, if already known
   const h = 0.02;
-  const f0 = f(x, y, z);
   let gx = (f(x + h, y, z) - f0) / h;
   let gy = (f(x, y + h, z) - f0) / h;
   let gz = Math.abs(nz) > 0.999 ? 0 : (f(x, y, z + h) - f0) / h;
@@ -61,8 +60,8 @@ function surfDist(f, x, y, z, nx, ny, nz) {
 }
 
 /** A band of half-width halfWidth around f's zero line: halfWidth - distance (> 0 inside). */
-function band(f, x, y, z, nx, ny, nz, halfWidth) {
-  return halfWidth - surfDist(f, x, y, z, nx, ny, nz);
+function band(f, x, y, z, nx, ny, nz, halfWidth, f0) {
+  return halfWidth - surfDist(f, x, y, z, nx, ny, nz, f0);
 }
 
 /** Cellular "chips": ellipses (ellipsoids in 3D) around one random site per cell. */
@@ -168,10 +167,11 @@ const GENERATORS = {
         // clean-up, so give the pieces round ends here: within one half-width of the cut, the branch
         // narrows like a semicircle.
         if (!flat) {
-          const d = surfDist(twigCut, x, y, z, nx, ny, nz);
+          const d = surfDist(twigCut, x, y, z, nx, ny, nz, cut);
           if (d < half) half = Math.sqrt(d * (2 * half - d));
         }
-        out[2] = band(twigField, x, y, z, nx, ny, nz, half);
+        // twigField here: the warp at this point is w, already worked out above
+        out[2] = band(twigField, x, y, z, nx, ny, nz, half, aniso(nT, x + 0.6 * w[0], y + 0.6 * w[1], z + 0.6 * w[2], 4, 9, 6, ca, sa));
       },
     };
   },
@@ -508,7 +508,7 @@ export function defaultColors(entry) {
  * calibrationSamples: Float64Array of x,y,z,nx,ny,nz per sample (area-weighted points on
  * the surface that will be painted), used to turn amounts into thresholds.
  */
-export function makeLabeler(settings, calibrationSamples, flat) {
+export function makeLabeler(settings, calibrationSamples, flat, thresholds = null) {
   const entry = PATTERN_BY_ID[settings.pattern] || PATTERNS[0];
   const ctx = makeCtx(settings.seed >>> 0);
   const s = Math.max(0.05, settings.scale || 1);
@@ -548,7 +548,9 @@ export function makeLabeler(settings, calibrationSamples, flat) {
   };
   const thr = new Float64Array(L);
   const ns = calibrationSamples ? calibrationSamples.length / 6 : 0;
-  if (ns > 0) {
+  if (thresholds) {
+    thr.set(thresholds);                  // worked out already (by the worker that shares the job)
+  } else if (ns > 0) {
     const vals = layers.map(() => new Float64Array(ns));
     for (let i = 0; i < ns; i++) {
       const c = calibrationSamples;
@@ -576,5 +578,6 @@ export function makeLabeler(settings, calibrationSamples, flat) {
   };
   // the pattern's thin top colour (twigs, chips), favoured by the plate clean-up
   const biasLabel = posOf.has(n - 1) ? posOf.get(n - 1) : -1;
-  return { label, colorCount: settings.colors.length, entry, crisp: !!gen.crisp, biasLabel };
+  // thresholds: hand these to makeLabeler to make the same labeler again without the samples
+  return { label, colorCount: settings.colors.length, entry, crisp: !!gen.crisp, biasLabel, thresholds: Array.from(thr) };
 }
