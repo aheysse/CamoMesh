@@ -11,7 +11,7 @@ import { FILAMENT_LINES, LINE_BY_ID } from './filaments.js';
 import { COMBOS, EXTRA_ORDER, SOURCE_LABELS, comboColor } from './combos.js';
 import { startHelpers } from './paintpool.js';
 
-const VERSION = '1.6.0';
+const VERSION = '1.6.1';
 const STORE = 'camomesh.settings.v1';
 const $ = (id) => document.getElementById(id);
 const fmtInt = (n) => Math.round(n).toLocaleString('en-US').replace(/,/g, ' ');

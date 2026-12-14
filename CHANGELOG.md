@@ -2,6 +2,16 @@
 
 All notable changes to CamoMesh are recorded here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.6.1 (2026-12-14)
+
+- **Polymaker Panchroma Matte Woodland "Jungle"** looked the same as "Classic": the two differed
+  only in Army Brown and Earth Brown, which are almost the same colour. Jungle now has an Army Dark
+  Green base with Forest Green, Earth Brown and Charcoal Black, and Muted Green as its fifth colour.
+- **Sample pictures in the README**: every pattern in its first Bambu Lab PLA Matte palette, and
+  Transitional in six other palettes from all three palette lines, each with its filaments named.
+  `tools/render-samples.mjs` draws them and writes the captions; the render tools share a small PNG
+  writer, `tools/png.mjs`.
+
 ## 1.6.0 (2026-12-14)
 
 - **Sky Blue in the icy palettes** (Bambu Lab PLA Matte): Glacier and Frost use Sky Blue for their

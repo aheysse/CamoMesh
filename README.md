@@ -13,6 +13,7 @@ any server (`connect-src 'none'`). There are no dependencies, CDNs, web fonts, c
 
 ## Contents
 
+- [Samples](#samples)
 - [Features](#features)
 - [Getting started](#getting-started)
 - [Using the result in a slicer](#using-the-result-in-a-slicer)
@@ -21,6 +22,54 @@ any server (`connect-src 'none'`). There are no dependencies, CDNs, web fonts, c
 - [Hosting](#hosting)
 - [Patterns, names and trademarks](#patterns-names-and-trademarks)
 - [Contributing, security and licence](#contributing-security-and-licence)
+
+## Samples
+
+Each picture is the plate side of a 160 × 100 mm lid, painted with the default settings in one of
+the ready-made palettes. The filaments are named under it in layer order, base first, the same order
+as the colour strip. The colours are the makers' published values, so a print looks a little
+different.
+
+<!-- samples:start -->
+<!-- Made by tools/render-samples.mjs: change the tool and run it again rather than editing this. -->
+<table>
+<tr>
+<td align="center" valign="top" width="33%"><img src="docs/samples/transitional.png" width="220" alt="Transitional pattern in Desert Tan, Dark Green, Caramel, Dark Chocolate"><br><b>Transitional</b>, Desert palette<br><sub>Bambu Lab PLA Matte: Desert Tan, Dark Green, Caramel, Dark Chocolate</sub></td>
+<td align="center" valign="top" width="33%"><img src="docs/samples/alpine.png" width="220" alt="Alpine snow pattern in Ivory White, Ash Gray, Nardo Gray, Charcoal"><br><b>Alpine snow</b>, Snow palette<br><sub>Bambu Lab PLA Matte: Ivory White, Ash Gray, Nardo Gray, Charcoal</sub></td>
+<td align="center" valign="top" width="33%"><img src="docs/samples/woodland.png" width="220" alt="Woodland pattern in Desert Tan, Dark Green, Dark Brown, Charcoal"><br><b>Woodland</b>, Classic palette<br><sub>Bambu Lab PLA Matte: Desert Tan, Dark Green, Dark Brown, Charcoal</sub></td>
+</tr>
+<tr>
+<td align="center" valign="top" width="33%"><img src="docs/samples/arid.png" width="220" alt="Arid three-colour pattern in Desert Tan, Caramel, Bone White"><br><b>Arid three-colour</b>, Desert palette<br><sub>Bambu Lab PLA Matte: Desert Tan, Caramel, Bone White</sub></td>
+<td align="center" valign="top" width="33%"><img src="docs/samples/rockchip.png" width="220" alt="Rock chip pattern in Desert Tan, Caramel, Charcoal, Ivory White"><br><b>Rock chip</b>, Desert palette<br><sub>Bambu Lab PLA Matte: Desert Tan, Caramel, Charcoal, Ivory White</sub></td>
+<td align="center" valign="top" width="33%"><img src="docs/samples/digital.png" width="220" alt="Digital woodland pattern in Bone White, Dark Green, Dark Brown, Charcoal"><br><b>Digital woodland</b>, Woodland palette<br><sub>Bambu Lab PLA Matte: Bone White, Dark Green, Dark Brown, Charcoal</sub></td>
+</tr>
+<tr>
+<td align="center" valign="top" width="33%"><img src="docs/samples/digital-desert.png" width="220" alt="Digital desert pattern in Desert Tan, Latte Brown, Caramel, Dark Green"><br><b>Digital desert</b>, Desert palette<br><sub>Bambu Lab PLA Matte: Desert Tan, Latte Brown, Caramel, Dark Green</sub></td>
+<td align="center" valign="top" width="33%"><img src="docs/samples/urban.png" width="220" alt="Urban blocks pattern in Bone White, Ash Gray, Nardo Gray, Charcoal"><br><b>Urban blocks</b>, Concrete palette<br><sub>Bambu Lab PLA Matte: Bone White, Ash Gray, Nardo Gray, Charcoal</sub></td>
+<td align="center" valign="top" width="33%"><img src="docs/samples/tiger.png" width="220" alt="Tiger stripe pattern in Desert Tan, Dark Green, Dark Brown, Charcoal"><br><b>Tiger stripe</b>, Jungle palette<br><sub>Bambu Lab PLA Matte: Desert Tan, Dark Green, Dark Brown, Charcoal</sub></td>
+</tr>
+<tr>
+<td align="center" valign="top" width="33%"><img src="docs/samples/splinter.png" width="220" alt="Splinter pattern in Desert Tan, Dark Green, Caramel, Dark Chocolate"><br><b>Splinter</b>, Field palette<br><sub>Bambu Lab PLA Matte: Desert Tan, Dark Green, Caramel, Dark Chocolate</sub></td>
+<td align="center" valign="top" width="33%"><img src="docs/samples/spots.png" width="220" alt="Dappled spots pattern in Desert Tan, Dark Green, Dark Brown, Charcoal"><br><b>Dappled spots</b>, Summer palette<br><sub>Bambu Lab PLA Matte: Desert Tan, Dark Green, Dark Brown, Charcoal</sub></td>
+<td align="center" valign="top" width="33%"><img src="docs/samples/brushstroke.png" width="220" alt="Brushstroke pattern in Desert Tan, Dark Green, Dark Brown, Charcoal"><br><b>Brushstroke</b>, Field palette<br><sub>Bambu Lab PLA Matte: Desert Tan, Dark Green, Dark Brown, Charcoal</sub></td>
+</tr>
+</table>
+
+Transitional in other palettes:
+
+<table>
+<tr>
+<td align="center" valign="top" width="33%"><img src="docs/samples/transitional-arid-sand.png" width="220" alt="Transitional pattern in Desert Tan, Latte Brown, Caramel, Dark Brown"><br><b>Transitional</b>, Arid sand palette<br><sub>Bambu Lab PLA Matte: Desert Tan, Latte Brown, Caramel, Dark Brown</sub></td>
+<td align="center" valign="top" width="33%"><img src="docs/samples/transitional-tropical.png" width="220" alt="Transitional pattern in Dark Green, Dark Chocolate, Grass Green, Charcoal"><br><b>Transitional</b>, Tropical palette<br><sub>Bambu Lab PLA Matte: Dark Green, Dark Chocolate, Grass Green, Charcoal</sub></td>
+<td align="center" valign="top" width="33%"><img src="docs/samples/transitional-night.png" width="220" alt="Transitional pattern in Ash Gray, Nardo Gray, Charcoal, Dark Blue"><br><b>Transitional</b>, Night palette<br><sub>Bambu Lab PLA Matte: Ash Gray, Nardo Gray, Charcoal, Dark Blue</sub></td>
+</tr>
+<tr>
+<td align="center" valign="top" width="33%"><img src="docs/samples/transitional-glacier.png" width="220" alt="Transitional pattern in Ivory White, Ice Blue, Sky Blue, Dark Blue"><br><b>Transitional</b>, Glacier palette<br><sub>Bambu Lab PLA Matte: Ivory White, Ice Blue, Sky Blue, Dark Blue</sub></td>
+<td align="center" valign="top" width="33%"><img src="docs/samples/transitional-oak-olive.png" width="220" alt="Transitional pattern in White Oak, Dark Green, Ochre Yellow, Black Walnut"><br><b>Transitional</b>, Oak &amp; olive palette<br><sub>Bambu Lab: White Oak (PLA Wood), Dark Green (PLA Matte), Ochre Yellow (PLA Wood), Black Walnut (PLA Wood)</sub></td>
+<td align="center" valign="top" width="33%"><img src="docs/samples/transitional-army.png" width="220" alt="Transitional pattern in Army Beige, Army Dark Green, Wood Brown, Army Brown"><br><b>Transitional</b>, Army palette<br><sub>Polymaker Panchroma Matte: Army Beige, Army Dark Green, Wood Brown, Army Brown</sub></td>
+</tr>
+</table>
+<!-- samples:end -->
 
 ## Features
 
@@ -124,11 +173,13 @@ There is no build step and there are no packages; Node 18 or later runs the tool
 | `js/combos.js`, `js/filaments.js` | Ready-made palettes and filament colours (`filaments.js` is generated) |
 | `js/samples.js` | The sample models |
 | `tools/` | Development server, self-test and checking tools; not needed to host the site |
+| `docs/samples/` | The sample pictures in this README, made by `tools/render-samples.mjs` |
 
 ```sh
 npm test                                   # or: node tools/selftest.mjs [outdir]
 node tools/render-patterns.mjs             # every pattern on one PNG contact sheet
 node tools/render-combos.mjs bambu-pla-matte combos.png   # every palette card; checks colour names
+node tools/render-samples.mjs              # this README's sample pictures and their filament names
 node tools/make-filaments.mjs <Bambu Studio's filaments_color_codes.json>   # regenerate js/filaments.js
 node tools/gcodecheck.mjs ...              # compare sliced G-code with the paint in a 3MF
 ```
@@ -159,8 +210,8 @@ as Bambu Studio but has not been tested, and neither has PrusaSlicer's handling 
 ## Hosting
 
 Upload the folder to any static host (GitHub Pages, Netlify, Cloudflare Pages or a plain web
-server). `index.html`, `css/`, `js/`, `assets/` and `LICENSE` are the site; `tools/` is only for
-development and can be left out. All paths are relative, so it also works from a sub-folder.
+server). `index.html`, `css/`, `js/`, `assets/` and `LICENSE` are the site; `tools/` and `docs/` are
+only for development and can be left out. All paths are relative, so it also works from a sub-folder.
 
 A copy hosted by anyone else, or a service that runs CamoMesh for others, must be noncommercial (no
 ads, affiliate links, fees or sales) and must show the credit "CamoMesh by Aaron Heysse" where its

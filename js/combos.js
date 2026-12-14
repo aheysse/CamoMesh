@@ -209,7 +209,7 @@ export const COMBOS = {
     ],
     woodland: [
       ['Classic', ['Muted Green', 'Army Dark Green', 'Army Brown', 'Charcoal Black', 'Army Beige']],
-      ['Jungle', ['Muted Green', 'Army Dark Green', 'Earth Brown', 'Charcoal Black', 'Forest Green']],
+      ['Jungle', ['Army Dark Green', 'Forest Green', 'Earth Brown', 'Charcoal Black', 'Muted Green']],
       ['Glacier', ['Cotton White', 'Pastel Ice', 'Sky Blue', 'Army Blue', 'Fossil Grey']],
       ['Polar night', ['Muted Blue', 'Army Blue', 'Fossil Grey', 'Charcoal Black', 'Pastel Ice']],
       ['Sea ice', ['Pastel Ice', 'Sky Blue', 'Sapphire Blue', 'Army Blue', 'Cotton White']],

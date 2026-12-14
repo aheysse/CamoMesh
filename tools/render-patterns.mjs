@@ -8,7 +8,7 @@
 import { writeFile } from 'node:fs/promises';
 import { PATTERNS, makeLabeler } from '../js/core/patterns.js';
 import { plateRaster, surfaceSamples } from '../js/core/paint.js';
-import { crc32 } from '../js/core/zip.js';
+import { encodePng } from './png.mjs';
 
 const [out = 'patterns.png', seedArg = '7', mmArg = '0.5', extraArg = ''] = process.argv.slice(2);
 const W_MM = 200, H_MM = 130, mm = +mmArg;
@@ -49,22 +49,5 @@ for (let n = 0; n < PATTERNS.length; n++) {
   console.log(`${n + 1}. ${pat.name}: ` + counts.map((c, i) => `${colors[i].name} ${(100 * c / (tw * th)).toFixed(1)}%`).join(', '));
 }
 
-// minimal PNG writer (RGB, zlib via CompressionStream)
-const raw = new Uint8Array(SH * (SW * 3 + 1));
-for (let y = 0; y < SH; y++) { raw[y * (SW * 3 + 1)] = 0; raw.set(img.subarray(y * SW * 3, (y + 1) * SW * 3), y * (SW * 3 + 1) + 1); }
-const z = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());
-const chunk = (type, data) => {
-  const b = new Uint8Array(12 + data.length), dv = new DataView(b.buffer);
-  dv.setUint32(0, data.length);
-  b.set(new TextEncoder().encode(type), 4); b.set(data, 8);
-  dv.setUint32(8 + data.length, crc32(b.subarray(4, 8 + data.length)));
-  return b;
-};
-const ihdr = new Uint8Array(13), dv = new DataView(ihdr.buffer);
-dv.setUint32(0, SW); dv.setUint32(4, SH); ihdr[8] = 8; ihdr[9] = 2;
-const parts = [new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', z), chunk('IEND', new Uint8Array(0))];
-const png = new Uint8Array(parts.reduce((s, p) => s + p.length, 0));
-let o = 0;
-for (const p of parts) { png.set(p, o); o += p.length; }
-await writeFile(out, png);
+await writeFile(out, await encodePng(SW, SH, img));
 console.log('wrote', out, SW + 'x' + SH);
