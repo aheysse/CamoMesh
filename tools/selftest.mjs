@@ -184,7 +184,7 @@ function openEdges(mesh) {
   return open;
 }
 const corner = (m, t, k) => { const v = m.indices[t * 3 + k] * 3; return [m.positions[v], m.positions[v + 1], m.positions[v + 2]]; };
-for (const [name, mesh, pattern, extra] of [
+for (const [name, mesh, pattern, extra, mode] of [
   ['recut_box_transitional', boxMesh(120, 80, 6), 'transitional'],
   ['recut_cyl_spots', cylinderMesh(22, 30, 48), 'spots'],
   ['recut_box_digital', boxMesh(120, 80, 6), 'digital'],
@@ -193,15 +193,24 @@ for (const [name, mesh, pattern, extra] of [
   ['recut_box_pebble', boxMesh(120, 80, 6), 'pebble'],
   ['recut_lid_woodland', parseSTL(writeSTL(SAMPLES.find((x) => x.id === 'lid').make())), 'woodland'],
   ['recut_coaster_brushstroke', parseSTL(writeSTL(SAMPLES.find((x) => x.id === 'coaster').make())), 'brushstroke', true],
+  // whole models: the faces are split finer where the colours change, then cut along the fields
+  ['recut_whole_box_transitional', boxMesh(80, 50, 12), 'transitional', false, 'whole'],
+  ['recut_whole_cyl_tiger', cylinderMesh(22, 30, 48), 'tiger', false, 'whole'],
+  ['recut_whole_sphere_woodland', parseSTL(writeSTL(SAMPLES.find((x) => x.id === 'sphere').make())), 'woodland', true, 'whole'],
+  ['recut_whole_rock_spots', parseSTL(writeSTL(SAMPLES.find((x) => x.id === 'rock').make())), 'spots', false, 'whole'],
+  ['recut_whole_torus_rockchip', parseSTL(writeSTL(SAMPLES.find((x) => x.id === 'torus').make())), 'rockchip', false, 'whole'],
 ]) {
   const pat = PATTERNS.find((p) => p.id === pattern);
-  const settings = { pattern, mode: 'plate', seed: 11, resolution: 0.3, ...(extra ? { colors: withExtra(pat) } : {}) };
+  const whole = mode === 'whole';
+  const settings = { pattern, mode: whole ? 'whole' : 'plate', seed: 11, resolution: whole ? 0.4 : 0.3, ...(extra ? { colors: withExtra(pat) } : {}) };
   const r = await runCase(name, mesh, { ...settings, recut: true });
   const p = await paintJob(mesh, { ...settings, recut: false }, { quality: 'export' });
   check(!!r.mesh, `${name}: the plate faces were not cut`);
   if (!r.mesh) continue;
   check(openEdges(r.mesh) === 0, `${name}: ${openEdges(r.mesh)} open edges after cutting`);
-  const before = plateFaces(mesh).area;
+  let before = 0;
+  if (whole) for (let t = 0; t < mesh.indices.length / 3; t++) before += triArea(corner(mesh, t, 0), corner(mesh, t, 1), corner(mesh, t, 2));
+  else before = plateFaces(mesh).area;
   let after = 0, bad = 0, notLeaf = 0, outside = 0;
   for (let t = 0; t < r.mesh.indices.length / 3; t++) {
     const a = corner(r.mesh, t, 0), b = corner(r.mesh, t, 1), c = corner(r.mesh, t, 2);
@@ -222,12 +231,12 @@ for (const [name, mesh, pattern, extra] of [
       if (leaves !== 1) notLeaf++;
     }
   }
-  check(Math.abs(after - before) <= 1e-6 * before, `${name}: plate area ${before.toFixed(4)} became ${after.toFixed(4)}`);
+  check(Math.abs(after - before) <= 1e-6 * before, `${name}: painted area ${before.toFixed(4)} became ${after.toFixed(4)}`);
   check(bad === 0, `${name}: ${bad} triangles with no area`);
   check(outside === 0, `${name}: ${outside} corners outside the triangle they were cut from`);
   check(notLeaf === 0, `${name}: ${notLeaf} codes are not one whole colour`);
   const worst = Math.max(...r.stats.shareBySlot.map((x, i) => Math.abs(x - (p.stats.shareBySlot[i] || 0))));
-  check(worst < 0.015, `${name}: colour shares differ from the painted ones by up to ${(100 * worst).toFixed(1)}%`);
+  check(worst < (whole ? 0.02 : 0.015), `${name}: colour shares differ from the painted ones by up to ${(100 * worst).toFixed(1)}%`);
   console.log(`  ${name}: ${mesh.indices.length / 3} -> ${r.mesh.indices.length / 3} triangles, shares within ${(100 * worst).toFixed(2)}% of the painted ones`);
 }
 

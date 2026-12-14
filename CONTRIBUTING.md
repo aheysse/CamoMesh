@@ -23,9 +23,9 @@ paint encoding, also slice an exported file and compare it with `tools/gcodechec
 - **Real colour data only.** Filament colours must come from the maker's published values; record
   the source in [NOTICE.md](NOTICE.md).
 - **The model's shape is never changed.** Painting adds paint attributes to the triangles. Smooth
-  borders only cut the plate faces into more triangles in the same plane (and split the faces next to
-  them so the mesh stays closed); the self-test checks that the result is closed, that the plate's area
-  is unchanged and that every new corner lies in the triangle it was cut from.
+  borders only cut faces into more triangles in their own planes (and split the faces next to them so
+  the mesh stays closed); the self-test checks that the result is closed, that the painted area is
+  unchanged and that every new corner lies in the triangle it was cut from.
 - **Shared jobs paint exactly like one core.** Work given to helper workers goes through
   `js/core/tasks.js`, the same code a single worker runs; the self-test compares the two for every
   pattern. A speed-up must not change the paint (compare against the previous release).

@@ -8,6 +8,7 @@ import { surfaceSamples, plateRaster, encodePaint } from './paint.js';
 import { plateFaces, bbox, faceInfo } from './mesh.js';
 import { faceAdapter } from './tasks.js';
 import { borderChains, recutPlate } from './recut.js';
+import { cutSurface } from './surfacecut.js';
 
 // a job is shared between helper workers only when it is big enough to gain from it
 const MIN_POOL_PIXELS = 120000;       // plate side: grid pixels
@@ -23,7 +24,7 @@ export const DEFAULTS = {
   minFeature: 1.2,      // mm: thinnest pattern feature kept
   resolution: 0.3,      // mm: finest paint detail written to the file
   mode: 'plate',        // 'plate' | 'whole'
-  recut: true,          // plate side: cut the faces along the colour borders when exporting
+  recut: true,          // cut the faces along the colour borders when exporting (smooth borders)
   recutPreview: false,  // ... and in the preview
   colors: null,         // [{ name, hex, amount, slot }]
 };
@@ -89,7 +90,14 @@ export async function paintJob(mesh, settings, { quality = 'export', display = f
       });
     }
   } else {
-    if (pool) {
+    if ((quality === 'export' ? s.recut !== false : s.recutPreview === true) && !labeler.crisp) {
+      // smooth borders on a whole model: split the faces finer where the colours change and cut them
+      // where each layer's field crosses zero (straight-edged patterns have no field to follow)
+      const fine = Math.min(2, Math.max(0.4, 2 * res));
+      const cut = await cutSurface(mesh, labeler, { coarse: Math.max(2, 2.5 * fine), fine, tick: step(0, 1) });
+      if (cut) out = cutPaint(cut, slots, display);
+    }
+    if (!out && pool) {
       out = await paintInPieces(pool, mesh, { ...share, slots, res, coarse, display }, step(0, 1), minWork ?? MIN_POOL_WORK);
     }
     if (!out) out = await encodePaint(mesh, null, faceAdapter(labeler), slots, { res, coarse, display, tick: step(0, 1) });

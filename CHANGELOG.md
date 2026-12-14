@@ -2,6 +2,17 @@
 
 All notable changes to CamoMesh are recorded here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.10.0 (2026-12-14)
+
+- **Smooth borders on a whole model** too. The faces are split finer where the colours change
+  (longest-edge bisection, so the mesh stays closed and no slivers form), then cut where each colour
+  layer's field crosses zero, and each piece gets one colour. The shape is unchanged. The
+  straight-edged patterns (Digital woodland and desert, Urban blocks, Splinter, Pebble and Pebble
+  bold) have no smooth field to follow and are still painted without cutting on a whole model; a
+  note says so. A part of an X2D project painted all over sliced with 99.4 % of its paths matching.
+- **Reset buttons** for each setting under *Size and layout* (pattern size, rotation, edge detail,
+  smallest feature and layout), dimmed while the setting is at its default.
+
 ## 1.9.0 (2026-12-14)
 
 - **Pebble bold**, a second pebble pattern: bigger stones in bigger, higher-contrast clumps, with

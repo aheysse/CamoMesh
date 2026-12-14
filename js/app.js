@@ -12,7 +12,7 @@ import { COMBOS, EXTRA_ORDER, SOURCE_LABELS, comboColor } from './combos.js';
 import { startHelpers } from './paintpool.js';
 import { planFilaments, lineOfPreset } from './core/projectfil.js';
 
-const VERSION = '1.9.0';
+const VERSION = '1.10.0';
 const STORE = 'camomesh.settings.v1';
 const $ = (id) => document.getElementById(id);
 const fmtInt = (n) => Math.round(n).toLocaleString('en-US').replace(/,/g, ' ');
@@ -792,9 +792,11 @@ function updateNotes() {
   }
   $('opt-recut').checked = state.settings.recut !== false;
   $('opt-recut-preview').checked = !!state.settings.recutPreview;
-  const plateSide = state.settings.mode === 'plate';
-  $('opt-recut').disabled = !plateSide;
-  $('opt-recut-preview').disabled = !plateSide || state.settings.recut === false;
+  $('opt-recut-preview').disabled = state.settings.recut === false;
+  const rn = $('recut-note');
+  const straight = state.settings.mode === 'whole' && PATTERN_BY_ID[state.settings.pattern].crisp && state.settings.recut !== false;
+  rn.hidden = !straight;
+  if (straight) rn.textContent = `${PATTERN_BY_ID[state.settings.pattern].name} has straight edges, so on a whole model it is painted without cutting.`;
   const orientable = state.loaded && !state.exporting && !(state.kind === '3mf' && state.target === 'project');
   $('btn-face').disabled = !orientable;
   $('btn-rotate').disabled = !orientable;
@@ -1000,7 +1002,17 @@ const sliderSync = [
   bindSlider('s-rough', 'roughness', (v) => v.toFixed(2)),
   bindSlider('s-minf', 'minFeature', (v) => v.toFixed(1) + ' mm'),
   bindSlider('s-res', 'resolution', (v) => v.toFixed(2) + ' mm'),
+  () => { $('s-seed').value = String(state.settings.seed); },
+  // a reset button is dimmed while its setting is at the default
+  () => { for (const b of document.querySelectorAll('.reset-one')) b.disabled = state.settings[b.dataset.reset] === DEFAULT_SETTINGS[b.dataset.reset]; },
 ];
+for (const b of document.querySelectorAll('.reset-one')) {
+  b.addEventListener('click', () => {
+    state.settings[b.dataset.reset] = DEFAULT_SETTINGS[b.dataset.reset];
+    sliderSync.forEach((f) => f());
+    changed();
+  });
+}
 $('s-seed').addEventListener('change', () => {
   const v = Math.max(0, Math.min(999999, Math.round(+$('s-seed').value || 0)));
   $('s-seed').value = String(v);
@@ -1053,6 +1065,7 @@ function syncControls() {
 let previewTimer = null;
 let jobSeq = 0;
 function changed({ repaint = true } = {}) {
+  for (const b of document.querySelectorAll('.reset-one')) b.disabled = state.settings[b.dataset.reset] === DEFAULT_SETTINGS[b.dataset.reset];
   persist();
   updateNotes();
   if (repaint) schedulePreview();

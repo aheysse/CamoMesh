@@ -593,6 +593,12 @@ for (const p of PATTERNS) {
   p.density = Array.from({ length: p.colors.length + MAX_EXTRAS }, (_, i) => (DENSITY[p.id] || []).includes(Math.min(i, p.colors.length)));
 }
 
+// straight-edged patterns (pixels, blocks, shards, stones): no clean-up, and no smooth field to cut
+// a whole model along
+for (const p of PATTERNS) {
+  p.crisp = !!GENERATORS[p.gen](makeCtx(1), { minFeature: 1.2, rough: 1, amount: (r, d) => d ?? 0.3, extraKs: [], gen: p.genOpts }).crisp;
+}
+
 export const PATTERN_BY_ID = Object.fromEntries(PATTERNS.map((p) => [p.id, p]));
 
 /** Default settings for a gallery entry. */
@@ -677,6 +683,14 @@ export function makeLabeler(settings, calibrationSamples, flat, thresholds = nul
   };
   // the pattern's thin top colour (twigs, chips), favoured by the plate clean-up
   const biasLabel = posOf.has(n - 1) ? posOf.get(n - 1) : -1;
+  // each layer's value less its threshold (> 0 where the layer covers the point), bottom to top; the
+  // borders between colours lie where these cross zero (used to cut a whole model along them)
+  const values = (x, y, z, nx, ny, nz, dst) => {
+    const o = raw(x, y, z, nx, ny, nz);
+    for (let k = 0; k < L; k++) dst[k] = o[srcOf[k]] - thr[k];
+    return dst;
+  };
   // thresholds: hand these to makeLabeler to make the same labeler again without the samples
-  return { label, colorCount: settings.colors.length, entry, crisp: !!gen.crisp, biasLabel, thresholds: Array.from(thr) };
+  return { label, colorCount: settings.colors.length, entry, crisp: !!gen.crisp, biasLabel, thresholds: Array.from(thr),
+    values, stack: { labels: labelOf.slice(), base } };
 }

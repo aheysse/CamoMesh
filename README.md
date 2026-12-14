@@ -107,19 +107,22 @@ Pebble in other palettes:
 - **Plate side or whole model.** Patterns are defined as 3D fields, so a whole model is painted
   without seams. The plate side is painted from the same field in the bed plane, with a clean-up pass
   that removes specks and slivers too thin to print.
-- **Smooth borders** on the plate side: the plate face is cut into new triangles along smoothed
-  colour borders, each painted one colour, so the borders are curves in the slicer instead of fine
-  steps. The model's shape is unchanged. It also slices better: Bambu Studio's estimate for a test
-  lid fell from 3 h 43 min to 3 h 03 min, with half the G-code, because the slicer no longer follows
-  thousands of tiny steps. A setting turns it off; another shows it in the preview.
+- **Smooth borders:** the painted faces are cut into new triangles along the colour borders, each
+  painted one colour, so the borders are curves in the slicer instead of fine steps. The model's
+  shape is unchanged. On the plate side the borders come from the cleaned colour grid; on a whole
+  model the faces are split finer where the colours change and cut where each colour layer begins
+  (the straight-edged patterns are painted without cutting there). It also slices better: Bambu
+  Studio's estimate for a test lid fell from 3 h 43 min to 3 h 03 min, with half the G-code, because
+  the slicer no longer follows thousands of tiny steps. A setting turns it off; another shows it in
+  the preview, where *Wireframe* shows the triangles.
 - **Filaments set up in projects:** paint written into a Bambu Studio or OrcaSlicer project comes
   with its filaments. A filament that already has a camo colour is used as it is; one that only the
   painted object uses is recoloured; one that other objects use is left alone, and that colour gets
   a new filament, copied from a filament of the same material (PLA Matte, for example) where the
   project has one. A colour that is not a filament (the pattern's own colours) gets the material of
   the painted object's filament.
-- **Controls** for size, rotation, edge detail, smallest feature and layout (seed), a live preview,
-  and per-colour amount and filament number.
+- **Controls** for size, rotation, edge detail, smallest feature and layout (seed), each with a
+  button that puts it back to its default, a live preview, and per-colour amount and filament number.
 - **2 to 10 colours:** remove any colour but the base (down to 2), or add extra layers in the
   pattern's own style, each on its own filament (up to 10). Each extra layer has its own noise, so
   adding or removing one leaves the others as they were.
@@ -206,7 +209,12 @@ is used.
   Faces that share an edge with the plate are split where a border meets that edge, so the mesh stays
   closed, and points closer than 0.0001 mm to a corner or edge snap onto it, so no hair-thin slivers
   are made. The shape is unchanged; only the triangulation of those faces is.
-- **Paint only** (whole model, or with smooth borders off): the geometry is not changed. CamoMesh
+- **Smooth borders on a whole model:** each colour is a layer covering the surface where a smooth
+  field is above a threshold. Faces are split finer (Rivara's longest-edge bisection, so the mesh
+  stays closed and no slivers form) down to about 2 mm everywhere and to twice the *paint detail*
+  where the colour changes. Then each face is cut where a layer's field crosses zero, with the
+  crossing found on the field itself, one layer after another, and each piece gets one colour.
+- **Paint only** (straight-edged patterns on a whole model, or with smooth borders off): the geometry is not changed. CamoMesh
   builds the trees adaptively: triangles are split until they are no bigger than the *smallest
   feature*, then further only where the colour changes, down to the *paint detail* size, and uniform
   branches are merged again. A split tree can only cut at edge midpoints, so borders are fine steps.
@@ -224,6 +232,7 @@ There is no build step and there are no packages; Node 18 or later runs the tool
 | `js/viewer.js` | The WebGL2 viewer |
 | `js/core/` | Patterns, noise, paint encoding, mesh, STL/OBJ, 3MF and ZIP code, shared with the tools |
 | `js/core/recut.js` | Smooth borders: traces and smooths the colour borders and cuts the plate faces along them |
+| `js/core/surfacecut.js` | Smooth borders on a whole model: splits faces finer where colours change and cuts them where each layer begins |
 | `js/core/projectfil.js` | Sets up a project's filaments for the camo colours (recolour, reuse or add) |
 | `js/combos.js`, `js/filaments.js` | Ready-made palettes and filament colours (`filaments.js` is generated) |
 | `js/samples.js` | The sample models |
@@ -257,6 +266,7 @@ paint:
 | Five colours written into a 7-filament Bambu Studio project | 98.2 % |
 | Smooth borders written into a Bambu Studio 02.01 A1 project, 3 filaments added | 97.5 % |
 | Smooth borders written into a Bambu Studio 02.09 X2D project, 2 filaments reused, 2 added | 98.2 % |
+| Whole model with smooth borders, a part of a Bambu Studio 02.09 X2D project (83 layers) | 99.4 % |
 
 The rest is the outer wall next to unpainted side faces, which prints in the body colour, as
 expected. Up to 10 colours are written and decoded by the self-test; filaments 6 to 10 use the same
