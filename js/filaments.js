@@ -90,6 +90,14 @@ export const FILAMENT_LINES = [
     ["Yellow","#F4D53F"],
     ["Cyan","#009BD8"],
   ] },
+  { id: "bambu-pla-wood", brand: "Bambu Lab", line: "PLA Wood", colors: [
+    ["Classic Birch","#918669"],
+    ["Black Walnut","#4F3F24"],
+    ["Clay Brown","#995F11"],
+    ["Rosewood","#4C241C"],
+    ["White Oak","#D6CCA3"],
+    ["Ochre Yellow","#C98935"],
+  ] },
   { id: "bambu-petg-hf", brand: "Bambu Lab", line: "PETG HF", colors: [
     ["Orange","#F75403"],
     ["Blue","#002E96"],

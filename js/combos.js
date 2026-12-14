@@ -84,6 +84,22 @@ export const COMBOS = {
       ['Tan & bone', ['Desert Tan', 'Dark Green', 'Bone White', 'Dark Brown', 'Caramel']],
     ],
   },
+  // PLA Wood has six wood tones and no greens or greys: earthy versions of each pattern, matched to
+  // its layers from light to dark (Classic Birch stands in for olive, Black Walnut for dark green)
+  'bambu-pla-wood': {
+    transitional: [['Oak & birch', ['White Oak', 'Classic Birch', 'Clay Brown', 'Black Walnut', 'Ochre Yellow']]],
+    alpine: [['Birch bark', ['White Oak', 'Classic Birch', 'Black Walnut', 'Rosewood', 'Clay Brown']]],
+    woodland: [['Forest floor', ['Classic Birch', 'Black Walnut', 'Clay Brown', 'Rosewood', 'White Oak']]],
+    arid: [['Dune', ['White Oak', 'Ochre Yellow', 'Classic Birch', 'Clay Brown']]],
+    rockchip: [['Canyon', ['Classic Birch', 'Clay Brown', 'Rosewood', 'White Oak', 'Ochre Yellow']]],
+    digital: [['Timber', ['Classic Birch', 'Black Walnut', 'Clay Brown', 'Rosewood', 'White Oak']]],
+    'digital-desert': [['Sawdust', ['White Oak', 'Ochre Yellow', 'Clay Brown', 'Classic Birch', 'Black Walnut']]],
+    urban: [['Driftwood', ['White Oak', 'Classic Birch', 'Black Walnut', 'Rosewood', 'Clay Brown']]],
+    tiger: [['Tigerwood', ['Ochre Yellow', 'Black Walnut', 'Clay Brown', 'Rosewood', 'White Oak']]],
+    splinter: [['Splintered oak', ['White Oak', 'Classic Birch', 'Clay Brown', 'Black Walnut', 'Rosewood']]],
+    spots: [['Burl', ['Classic Birch', 'Black Walnut', 'Clay Brown', 'Rosewood', 'Ochre Yellow']]],
+    brushstroke: [['Grain', ['Classic Birch', 'Black Walnut', 'Clay Brown', 'Rosewood', 'White Oak']]],
+  },
   'polymaker-panchroma-matte': {
     transitional: [
       ['Army', ['Army Beige', 'Army Dark Green', 'Wood Brown', 'Army Brown', 'Muted Green']],
@@ -136,6 +152,7 @@ export const COMBOS = {
 export const EXTRA_ORDER = {
   'bambu-pla-matte': ['Bone White', 'Dark Brown', 'Latte Brown', 'Caramel', 'Desert Tan', 'Dark Green', 'Dark Chocolate',
     'Ash Gray', 'Nardo Gray', 'Charcoal', 'Terracotta', 'Ivory White', 'Grass Green'],
+  'bambu-pla-wood': ['White Oak', 'Classic Birch', 'Clay Brown', 'Black Walnut', 'Ochre Yellow', 'Rosewood'],
   'polymaker-panchroma-matte': ['Muted Green', 'Army Beige', 'Earth Brown', 'Pastel Peanut', 'Wood Brown', 'Army Brown',
     'Army Dark Green', 'Muted White', 'Fossil Grey', 'Ash Grey', 'Charcoal Black', 'Army Light Green', 'Forest Green'],
 };

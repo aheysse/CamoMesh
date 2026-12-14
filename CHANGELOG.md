@@ -2,6 +2,15 @@
 
 All notable changes to CamoMesh are recorded here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.3.0 (2026-12-13)
+
+- **Rearrange** is now one row of the colours in layer order instead of a list of ready-made
+  arrangements. Drag a colour along the row (or use the arrow keys) to paint another layer with it;
+  the colours in between slide over, and each keeps its filament number.
+- **Bambu Lab PLA Wood**: its six colours are a new filament line, with a combination for every
+  pattern (Oak & birch, Birch bark, Forest floor, Dune, Canyon, Timber, Sawdust, Driftwood,
+  Tigerwood, Splintered oak, Burl and Grain).
+
 ## 1.2.0 (2026-12-13)
 
 - **Faster painting on multi-core computers.** Big jobs are shared between helper workers (one per

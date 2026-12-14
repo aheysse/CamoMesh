@@ -18,7 +18,7 @@
     <a class="brand" href="./">
       <img src="assets/icon.svg" alt="" width="30" height="30">
       <span class="brand-name">CamoMesh</span>
-      <span class="brand-ver" id="version">v1.2.0</span>
+      <span class="brand-ver" id="version">v1.3.0</span>
     </a>
     <span class="tagline">Camouflage paint for multi-colour 3D prints</span>
     <nav class="actions" aria-label="Page actions">
@@ -111,8 +111,8 @@
         </div>
         <div class="palettes" id="palettes" role="radiogroup" aria-label="Colour combinations"></div>
         <div class="arrange" id="arrange" hidden>
-          <p class="arrange-title">Rearrange: which colour is the base, the shapes and the details</p>
-          <div class="arrange-list" id="arrange-list" role="radiogroup" aria-label="Arrangements of these colours"></div>
+          <p class="arrange-title" id="arrange-title">Rearrange: drag a colour along the row to paint another layer with it</p>
+          <ol class="arrange-row" id="arrange-list" aria-labelledby="arrange-title"></ol>
         </div>
         <div class="colors-head" aria-hidden="true"><span>Colour</span><span>Amount</span><span>Filament</span></div>
         <div id="colors" class="colors"></div>

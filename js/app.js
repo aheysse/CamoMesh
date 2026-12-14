@@ -11,7 +11,7 @@ import { FILAMENT_LINES, LINE_BY_ID } from './filaments.js';
 import { COMBOS, EXTRA_ORDER } from './combos.js';
 import { startHelpers } from './paintpool.js';
 
-const VERSION = '1.2.0';
+const VERSION = '1.3.0';
 const STORE = 'camomesh.settings.v1';
 const $ = (id) => document.getElementById(id);
 const fmtInt = (n) => Math.round(n).toLocaleString('en-US').replace(/,/g, ' ');
@@ -587,96 +587,105 @@ function paletteCards() {
   });
 }
 
-// ---------------------------------------------------------------- arrangements
+// ---------------------------------------------------------------- rearranging colours
 
-function permutations(a) {
-  if (a.length <= 1) return [a];
-  const out = [];
-  a.forEach((x, i) => { for (const p of permutations([...a.slice(0, i), ...a.slice(i + 1)])) out.push([x, ...p]); });
-  return out;
+/** The colours in layer order (the pattern's layers, then the extra layers), as indices into colors. */
+function layerRows() {
+  const cols = state.settings.colors;
+  return cols.map((c, i) => i).sort((a, b) => roleOf(cols[a], a) - roleOf(cols[b], b));
 }
 
 /**
- * Re-arrangements of the colours over the pattern's own roles: which colour is the base, the large
- * shapes, the small shapes and the fine details. They keep a light base and a dark top detail and
- * are sorted from the closest to the pattern's own light-to-dark order. The order depends only on
- * the set of colours, so it stays put when one of them is applied.
+ * Move the colour on layer `from` to layer `to`; the colours in between slide over by one. Each
+ * colour keeps its filament number and each layer its amount, so the layers now print on other
+ * filaments and the model is painted again.
  */
-function arrangementList() {
-  const st = state.settings, entry = PATTERN_BY_ID[st.pattern], n = entry.colors.length;
-  const rows = st.colors.map((c, i) => i).filter((i) => roleOf(st.colors[i], i) < n)
-    .sort((a, b) => roleOf(st.colors[a], a) - roleOf(st.colors[b], b));
-  if (rows.length < 2) return [];
-  const roles = rows.map((i) => roleOf(st.colors[i], i));
-  const rank = (vals) => {                      // 0 = lightest; ties keep their order
-    const r = new Array(vals.length);
-    vals.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).forEach(([, i], k) => { r[i] = k; });
-    return r;
-  };
-  const m = rows.length;
-  const roleRank = rank(roles.map((r) => lab(entry.colors[r][1])[0]));
-  const darkRole = roleRank.indexOf(m - 1);
-  const hex = rows.map((i) => st.colors[i].hex.toLowerCase());
-  const colL = hex.map((h) => lab(h)[0]);
-  const byL = [...colL].sort((a, b) => b - a);
-  const current = hex.join();
-  const seen = new Map();
-  for (const p of permutations(rows.map((_, j) => j))) {       // p[j]: the colour that paints role j
-    const key = p.map((k) => hex[k]).join();
-    if (seen.has(key)) continue;                                  // identical colours: same look
-    const keep = key === current
-      || (m < 3 || (colL[p[0]] >= byL[1] && colL[p[darkRole]] <= byL[m - 2])); // light base, dark detail
-    if (!keep) continue;
-    const r = rank(p.map((k) => colL[k]));
-    let d = 0;
-    for (let j = 0; j < m; j++) d += Math.abs(r[j] - roleRank[j]);
-    seen.set(key, { p, d, key, current: key === current, rows, roles });
-  }
-  const all = [...seen.values()].sort((a, b) => a.d - b.d || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
-  const list = all.filter((a) => a !== seen.get(current)).slice(0, 7);
-  const cur = seen.get(current);
-  const at = all.indexOf(cur);                                    // the current one keeps its place
-  if (at < 8) list.splice(at, 0, cur); else list.unshift(cur);
-  return list.slice(0, 8);
-}
-
-function applyArrangement(a) {
-  const st = state.settings;
-  const data = a.rows.map((i) => {                 // the colour moves with its filament; the layer stays
+function slideColor(from, to) {
+  if (from === to) return;
+  const st = state.settings, rows = layerRows();
+  const data = rows.map((i) => {
     const c = st.colors[i];
     return { hex: c.hex, name: c.name, target: c.target, filament: c.filament, slot: c.slot, auto: c.auto };
   });
-  a.rows.forEach((i, j) => {
-    const c = st.colors[i], d = data[a.p[j]];
+  data.splice(to, 0, data.splice(from, 1)[0]);
+  rows.forEach((i, j) => {
+    const c = st.colors[i], d = data[j];
     Object.assign(c, d);
     if (!d.filament) delete c.filament;
     if (!d.target) delete c.target;
   });
-  renderPatternPanel(); updatePalette(); refreshThumb(); changed();   // the layers now print on other filaments
+  renderPatternPanel(); updatePalette(); refreshThumb(); changed();
 }
 
+/** A row of the colours in layer order: drag one along the row (or use the arrow keys) to move it. */
 function renderArrangements() {
   const box = $('arrange'), list = $('arrange-list');
-  const items = arrangementList();
-  box.hidden = items.length < 2;
+  const st = state.settings, rows = layerRows();
+  box.hidden = rows.length < 2;
   list.textContent = '';
   if (box.hidden) return;
-  const st = state.settings;
-  for (const a of items) {
-    const b = document.createElement('button');
-    b.type = 'button'; b.className = 'acard';
-    b.setAttribute('role', 'radio');
-    b.setAttribute('aria-checked', String(a.current));
-    b.title = a.roles.map((r, j) => `${roleLabel(r)}: ${st.colors[a.rows[a.p[j]]].name}`).join('\n');
-    b.setAttribute('aria-label', a.roles.map((r, j) => `${roleLabel(r)} ${st.colors[a.rows[a.p[j]]].name}`).join(', '));
-    for (let j = 0; j < a.roles.length; j++) {
-      const s = document.createElement('span');
-      s.style.background = st.colors[a.rows[a.p[j]]].hex;
-      b.append(s);
-    }
-    if (!a.current) b.addEventListener('click', () => applyArrangement(a));
-    list.append(b);
-  }
+  const chips = rows.map((i) => {
+    const c = st.colors[i], layer = roleLabel(roleOf(c, i));
+    const li = document.createElement('li');
+    li.className = 'slot';
+    const chip = document.createElement('span');
+    chip.className = 'chip';
+    chip.tabIndex = 0;
+    chip.style.background = c.hex;
+    chip.title = `${layer}: ${c.name}. Drag it to another layer.`;
+    chip.setAttribute('aria-label', `${layer}: ${c.name}. The left and right arrow keys move it to another layer.`);
+    const cap = document.createElement('span');
+    cap.className = 'slot-label';
+    cap.textContent = layer;
+    li.append(chip, cap);
+    list.append(li);
+    return chip;
+  });
+  const keep = (to) => { const next = $('arrange-list').querySelectorAll('.chip')[to]; if (next) next.focus(); };
+  chips.forEach((chip, j) => {
+    chip.addEventListener('keydown', (e) => {
+      const to = { ArrowLeft: j - 1, ArrowRight: j + 1, Home: 0, End: chips.length - 1 }[e.key];
+      if (to === undefined || to < 0 || to >= chips.length || to === j) return;
+      e.preventDefault();
+      slideColor(j, to);
+      keep(to);                                   // the moved colour keeps the keyboard focus
+    });
+    chip.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      chip.focus();
+      const hexes = rows.map((i) => st.colors[i].hex);
+      let to = j;
+      const show = () => {                        // how the row looks if the colour is dropped now
+        const order = hexes.slice();
+        order.splice(to, 0, order.splice(j, 1)[0]);
+        chips.forEach((ch, k) => { ch.style.background = order[k]; ch.classList.toggle('lifted', k === to); });
+      };
+      const move = (ev) => {
+        let best = to, bd = Infinity;
+        chips.forEach((ch, k) => {
+          const r = ch.getBoundingClientRect(), d = Math.abs(ev.clientX - (r.left + r.width / 2));
+          if (d < bd) { bd = d; best = k; }
+        });
+        if (best !== to) { to = best; show(); }
+      };
+      const stop = (apply) => {
+        document.removeEventListener('pointermove', move);
+        document.removeEventListener('pointerup', up);
+        document.removeEventListener('pointercancel', cancel);
+        document.removeEventListener('keydown', esc);
+        if (apply && to !== j) { slideColor(j, to); keep(to); } else renderArrangements();
+      };
+      const up = () => stop(true);
+      const cancel = () => stop(false);
+      const esc = (ev) => { if (ev.key === 'Escape') stop(false); };
+      document.addEventListener('pointermove', move);        // the page follows the drag, wherever it goes
+      document.addEventListener('pointerup', up);
+      document.addEventListener('pointercancel', cancel);
+      document.addEventListener('keydown', esc);
+      show();
+    });
+  });
 }
 
 function renderPalettes() {

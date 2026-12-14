@@ -36,16 +36,17 @@ any server (`connect-src 'none'`). There are no dependencies, CDNs, web fonts, c
   pattern's own style, each on its own filament (up to 10). Each extra layer has its own noise, so
   adding or removing one leaves the others as they were.
 - **Ready-made filament palettes:** every pattern has named combinations made only from Bambu Lab
-  PLA Matte or Polymaker Panchroma Matte colours, shown as palette cards (for example Transitional:
-  Desert, Darker brown, Bone base, Tan & bone, Sage, Stone, Khaki, Arid, Earth and Night). The
+  PLA Matte, Bambu Lab PLA Wood or Polymaker Panchroma Matte colours, shown as palette cards (for
+  example Transitional: Desert, Darker brown, Bone base, Tan & bone, Sage, Stone, Khaki, Arid, Earth
+  and Night in PLA Matte, and Oak & birch in PLA Wood). The
   pattern's own colours and the *closest colours from any filament line* are offered too; the closest
   match uses CIEDE2000 and prefers opaque filaments where the maker publishes TD.
-- **Arrangements:** for whatever colours are in use, up to 8 re-arrangements of which colour is the
-  base, the large shapes, the small shapes and the fine details. They keep a light base and a dark
-  detail colour, and each colour keeps its filament number. Every colour row says what it paints
-  (base, large blotches, branches and so on).
-- **Real filament colours:** 12 filament lines (Bambu Lab PLA Matte, PLA Basic, PLA Lite,
-  PLA Tough+, PETG HF, PETG Matte, PETG Basic and ASA; Polymaker Panchroma Matte, Panchroma PLA,
+- **Rearrange:** the colours in use sit in one row in layer order (base, large shapes, small shapes,
+  fine details, then any extra layers). Drag a colour along the row, or move it with the arrow keys,
+  to paint another layer with it; the colours in between slide over. Each colour keeps its filament
+  number. Every colour row says what it paints (base, large blotches, branches and so on).
+- **Real filament colours:** 13 filament lines (Bambu Lab PLA Matte, PLA Basic, PLA Lite,
+  PLA Tough+, PLA Wood, PETG HF, PETG Matte, PETG Basic and ASA; Polymaker Panchroma Matte, Panchroma PLA,
   Panchroma Satin and PolyLite PLA). Click a colour swatch to pick any of them by hand.
 - **Sample models, made in code:** box lid and hex coaster (painted on the plate side), and a
   rounded cube, sphere, dome, can, torus, ribbed grip and a lumpy rock (painted all over). Pick one

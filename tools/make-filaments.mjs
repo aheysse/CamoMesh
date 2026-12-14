@@ -11,7 +11,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 const [bambuFile] = process.argv.slice(2);
 const BAMBU_LINES = [
   ['PLA Matte', 'bambu-pla-matte'], ['PLA Basic', 'bambu-pla-basic'], ['PLA Lite', 'bambu-pla-lite'],
-  ['PLA Tough+', 'bambu-pla-tough-plus'], ['PETG HF', 'bambu-petg-hf'], ['PETG Matte', 'bambu-petg-matte'],
+  ['PLA Tough+', 'bambu-pla-tough-plus'], ['PLA Wood', 'bambu-pla-wood'], ['PETG HF', 'bambu-petg-hf'], ['PETG Matte', 'bambu-petg-matte'],
   ['PETG Basic', 'bambu-petg-basic'], ['ASA', 'bambu-asa'],
 ];
 
