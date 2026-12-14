@@ -119,6 +119,34 @@ function shards(salt, x, y, z, flat, cell, stretch, ang, valueAt) {
   return val;
 }
 
+/**
+ * The pebble (cell of a jittered grid) that (x, y, z) falls in: writes its centre, two random
+ * numbers and its cell into out = [x, y, z, h1, h2, X, Y, Z]. On the plate side the cells are 2D
+ * (z is kept).
+ */
+function pebbleSite(salt, x, y, z, flat, cell, out) {
+  const cx = Math.floor(x / cell), cy = Math.floor(y / cell), cz = flat ? 0 : Math.floor(z / cell);
+  let best = Infinity;
+  const zr = flat ? 0 : 1;
+  for (let k = -zr; k <= zr; k++) {
+    for (let j = -1; j <= 1; j++) {
+      for (let i = -1; i <= 1; i++) {
+        const X = cx + i, Y = cy + j, Z = cz + k;
+        const sx = (X + 0.1 + 0.8 * hash4(X, Y, Z, salt)) * cell, sy = (Y + 0.1 + 0.8 * hash4(X, Y, Z, salt + 1)) * cell;
+        const sz = flat ? z : (Z + 0.1 + 0.8 * hash4(X, Y, Z, salt + 2)) * cell;
+        const d = (x - sx) ** 2 + (y - sy) ** 2 + (z - sz) ** 2;
+        if (d < best) {
+          best = d;
+          out[0] = sx; out[1] = sy; out[2] = sz;
+          out[3] = hash4(X, Y, Z, salt + 3); out[4] = hash4(X, Y, Z, salt + 4);
+          out[5] = X; out[6] = Y; out[7] = Z;
+        }
+      }
+    }
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------- extra colours
 // Extra layer k gets its own noise (ids 20 + 3k on) and a size factor, so adding or removing one
 // never changes the others. Layer 0 is each pattern's designed extra colour.
@@ -363,6 +391,44 @@ const GENERATORS = {
     };
   },
 
+  // Clumps built from irregular pebbles. Every colour paints whole pebbles: each layer is a smooth
+  // field read at the centre of the pebble a point is in, plus a random amount per pebble, so the
+  // clumps' edges follow the pebbles. The large clumps go by groups of pebbles (the pebbles whose
+  // centres share a larger cell), so their edges follow pebbles too. With no part of a pebble
+  // thinner than the pebble, it needs no clean-up and keeps its stony shapes.
+  pebble(ctx, o) {
+    const warp = makeWarp(ctx, 1, 9, 30);
+    const n1 = ctx.n(4), n1b = ctx.n(5), n2 = ctx.n(6), n2b = ctx.n(7), n3 = ctx.n(8), nU = ctx.n(9), nV = ctx.n(10), nT = ctx.n(11);
+    // pebble sizes grow with the smallest feature, so they stay printable
+    const small = Math.max(2.85 * o.minFeature, 3.4), big = 1.6 * small;
+    const w = [0, 0, 0], S = new Array(8).fill(0), G = new Array(8).fill(0);
+    const jit = 2.2 * o.rough;               // how much each pebble differs from its neighbours
+    const XK = o.extraKs, XN = XK.map((k) => xNoise(ctx, k)), XF = XK.map((k) => EXTRA_SIZE[k % EXTRA_SIZE.length]);
+    return {
+      crisp: true,
+      layers: [{ color: 1, calibrate: true }, { color: 2, calibrate: true }, { color: 3, calibrate: true }],
+      extraLayer: { at: 2, calibrate: true },
+      eval(x, y, z, nx, ny, nz, out, flat) {
+        // wavy pebble edges: move the point a little before finding its pebble
+        const a = 0.28 * small * o.rough;
+        const px = x + a * iso(nU, x, y, z, 1.1 * small), py = y + a * iso(nV, x, y, z, 1.1 * small), pz = flat ? z : z + a * iso(nT, x, y, z, 1.1 * small);
+        pebbleSite(719, px, py, pz, flat, small, S);
+        pebbleSite(601, S[0], S[1], S[2], flat, big, G);       // the group the pebble belongs to
+        warp(G[0], G[1], G[2], w);
+        out[0] = aniso(n1, G[0] + w[0], G[1] + w[1], G[2] + w[2], 18, 14, 16, 0.97, 0.26) + 0.45 * iso(n1b, G[0], G[1], G[2], 6)
+          + jit * (G[3] - 0.5) + 0.5 * jit * (S[3] - 0.5);
+        warp(S[0], S[1], S[2], w);
+        const g2 = aniso(n2, S[0] + w[0], S[1] + w[1], S[2] + w[2], 12, 9, 10, 0.9, -0.43) + 0.45 * iso(n2b, S[0], S[1], S[2], 5);
+        out[1] = g2 + jit * (S[4] - 0.5);
+        // dark pebbles: scattered, more of them in and around the small clumps
+        out[2] = 0.3 * g2 + 0.6 * iso(n3, S[0], S[1], S[2], 6) + 1.8 * jit * (hash4(S[5], S[6], S[7], 727) - 0.5);
+        for (let m = 0; m < XK.length; m++) {
+          out[3 + m] = iso(XN[m], S[0], S[1], S[2], 11 * XF[m]) + jit * (hash4(S[5], S[6], S[7], 733 + 7 * XK[m]) - 0.5);
+        }
+      },
+    };
+  },
+
   // Broad diagonal strokes.
   brushstroke(ctx, o) {
     const warp = makeWarp(ctx, 1, 12, 50);
@@ -485,6 +551,20 @@ export const PATTERNS = [
     roles: ['base', 'wide strokes', 'medium strokes', 'thin strokes'],
     extra: ['Olive', '#8C8058', 0.14],
     palettes: { 'Field': ['#A79A6E', '#4F5A36', '#6B4E36', '#1E1D1A'], 'Mud': ['#9C8A6A', '#6A5A3E', '#4A3A2A', '#1E1B17'] } },
+  { id: 'pebble', name: 'Pebble', gen: 'pebble',
+    blurb: 'Clumps of irregular pebbles in earth tones, like gravel and leaf litter seen up close.',
+    colors: [['Sand', '#C7B392'], ['Khaki brown', '#97805F'], ['Earth brown', '#65503D'], ['Dark brown', '#342A22']],
+    amounts: [null, 0.36, 0.28, 0.12],
+    roles: ['base', 'large clumps', 'small clumps', 'dark pebbles'],
+    extra: ['Pale stone', '#DED5C3', 0.12],
+    palettes: {
+      'Arid stone': ['#C7B392', '#97805F', '#65503D', '#342A22'],
+      'Foliage': ['#9C9670', '#5E6744', '#6B553F', '#2C2C22'],
+      'Bold earth': ['#D6CAAA', '#7B6A4E', '#4C5A36', '#1F1D19'],
+      'Grey stone': ['#A9AAA5', '#74787A', '#474D55', '#1D2024'],
+      'Pale': ['#E2DED3', '#C6C1B5', '#A39E92', '#77746C'],
+      'Night': ['#55585A', '#3B4148', '#2A2F36', '#121416'],
+    } },
 ];
 
 export const MIN_COLORS = 2, MAX_COLORS = 10;

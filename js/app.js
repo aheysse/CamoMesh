@@ -12,7 +12,7 @@ import { COMBOS, EXTRA_ORDER, SOURCE_LABELS, comboColor } from './combos.js';
 import { startHelpers } from './paintpool.js';
 import { planFilaments } from './core/projectfil.js';
 
-const VERSION = '1.7.0';
+const VERSION = '1.8.0';
 const STORE = 'camomesh.settings.v1';
 const $ = (id) => document.getElementById(id);
 const fmtInt = (n) => Math.round(n).toLocaleString('en-US').replace(/,/g, ' ');

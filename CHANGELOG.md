@@ -2,6 +2,19 @@
 
 All notable changes to CamoMesh are recorded here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.8.0 (2026-12-14)
+
+- **Pebble**, a new pattern: every colour is made of whole, irregular stone shapes with slightly
+  wavy edges, which group into clumps (large clumps go by groups of stones) with dark stones
+  scattered in and around them. As no colour is ever a thin piece of a stone, it needs no clean-up
+  and keeps its angular shapes. The stones grow with *Smallest feature*, so they stay printable.
+- **Many colourways for Pebble**: in Bambu Lab PLA Matte Arid stone, Urban stone, Foliage, Forest
+  floor, Bold earth, Grey stone, Pale, Tan & bone and the cold cards (Glacier, Frost, Sea ice); in
+  PLA Wood Riverbed (all wood) and Mossy stones (with PLA Matte Dark Green); in Polymaker Panchroma
+  Matte Arid stone, Foliage, Grey stone, Pale and the cold cards. The pattern's own colours offer
+  six of them too.
+- The README shows Pebble in the samples, with nine of its colourways.
+
 ## 1.7.0 (2026-12-14)
 
 - **Smooth borders** on the plate side, on by default: the plate face is cut into new triangles

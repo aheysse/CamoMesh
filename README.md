@@ -53,6 +53,9 @@ different.
 <td align="center" valign="top" width="33%"><img src="docs/samples/spots.png" width="220" alt="Dappled spots pattern in Desert Tan, Dark Green, Dark Brown, Charcoal"><br><b>Dappled spots</b>, Summer palette<br><sub>Bambu Lab PLA Matte: Desert Tan, Dark Green, Dark Brown, Charcoal</sub></td>
 <td align="center" valign="top" width="33%"><img src="docs/samples/brushstroke.png" width="220" alt="Brushstroke pattern in Desert Tan, Dark Green, Dark Brown, Charcoal"><br><b>Brushstroke</b>, Field palette<br><sub>Bambu Lab PLA Matte: Desert Tan, Dark Green, Dark Brown, Charcoal</sub></td>
 </tr>
+<tr>
+<td align="center" valign="top" width="33%"><img src="docs/samples/pebble.png" width="220" alt="Pebble pattern in Desert Tan, Caramel, Dark Brown, Dark Chocolate"><br><b>Pebble</b>, Arid stone palette<br><sub>Bambu Lab PLA Matte: Desert Tan, Caramel, Dark Brown, Dark Chocolate</sub></td>
+</tr>
 </table>
 
 Transitional in other palettes:
@@ -69,13 +72,35 @@ Transitional in other palettes:
 <td align="center" valign="top" width="33%"><img src="docs/samples/transitional-army.png" width="220" alt="Transitional pattern in Army Beige, Army Dark Green, Wood Brown, Army Brown"><br><b>Transitional</b>, Army palette<br><sub>Polymaker Panchroma Matte: Army Beige, Army Dark Green, Wood Brown, Army Brown</sub></td>
 </tr>
 </table>
+
+Pebble in other palettes:
+
+<table>
+<tr>
+<td align="center" valign="top" width="33%"><img src="docs/samples/pebble-urban-stone.png" width="220" alt="Pebble pattern in Bone White, Ash Gray, Dark Brown, Charcoal"><br><b>Pebble</b>, Urban stone palette<br><sub>Bambu Lab PLA Matte: Bone White, Ash Gray, Dark Brown, Charcoal</sub></td>
+<td align="center" valign="top" width="33%"><img src="docs/samples/pebble-foliage.png" width="220" alt="Pebble pattern in Desert Tan, Dark Green, Dark Brown, Dark Chocolate"><br><b>Pebble</b>, Foliage palette<br><sub>Bambu Lab PLA Matte: Desert Tan, Dark Green, Dark Brown, Dark Chocolate</sub></td>
+<td align="center" valign="top" width="33%"><img src="docs/samples/pebble-forest-floor.png" width="220" alt="Pebble pattern in Dark Green, Dark Brown, Desert Tan, Charcoal"><br><b>Pebble</b>, Forest floor palette<br><sub>Bambu Lab PLA Matte: Dark Green, Dark Brown, Desert Tan, Charcoal</sub></td>
+</tr>
+<tr>
+<td align="center" valign="top" width="33%"><img src="docs/samples/pebble-bold-earth.png" width="220" alt="Pebble pattern in Desert Tan, Dark Brown, Dark Green, Charcoal"><br><b>Pebble</b>, Bold earth palette<br><sub>Bambu Lab PLA Matte: Desert Tan, Dark Brown, Dark Green, Charcoal</sub></td>
+<td align="center" valign="top" width="33%"><img src="docs/samples/pebble-grey-stone.png" width="220" alt="Pebble pattern in Ash Gray, Nardo Gray, Dark Blue, Charcoal"><br><b>Pebble</b>, Grey stone palette<br><sub>Bambu Lab PLA Matte: Ash Gray, Nardo Gray, Dark Blue, Charcoal</sub></td>
+<td align="center" valign="top" width="33%"><img src="docs/samples/pebble-pale.png" width="220" alt="Pebble pattern in Ivory White, Bone White, Ash Gray, Nardo Gray"><br><b>Pebble</b>, Pale palette<br><sub>Bambu Lab PLA Matte: Ivory White, Bone White, Ash Gray, Nardo Gray</sub></td>
+</tr>
+<tr>
+<td align="center" valign="top" width="33%"><img src="docs/samples/pebble-glacier.png" width="220" alt="Pebble pattern in Ivory White, Ice Blue, Sky Blue, Dark Blue"><br><b>Pebble</b>, Glacier palette<br><sub>Bambu Lab PLA Matte: Ivory White, Ice Blue, Sky Blue, Dark Blue</sub></td>
+<td align="center" valign="top" width="33%"><img src="docs/samples/pebble-riverbed.png" width="220" alt="Pebble pattern in White Oak, Classic Birch, Clay Brown, Black Walnut"><br><b>Pebble</b>, Riverbed palette<br><sub>Bambu Lab PLA Wood: White Oak, Classic Birch, Clay Brown, Black Walnut</sub></td>
+<td align="center" valign="top" width="33%"><img src="docs/samples/pebble-arid-stone.png" width="220" alt="Pebble pattern in Army Beige, Pastel Peanut, Army Brown, Charcoal Black"><br><b>Pebble</b>, Arid stone palette<br><sub>Polymaker Panchroma Matte: Army Beige, Pastel Peanut, Army Brown, Charcoal Black</sub></td>
+</tr>
+</table>
 <!-- samples:end -->
 
 ## Features
 
-- **12 original patterns:** Transitional, Alpine snow, Woodland, Arid three-colour, Rock chip,
-  Digital woodland, Digital desert, Urban blocks, Tiger stripe, Splinter, Dappled spots and
-  Brushstroke, each with several palettes and editable colours.
+- **13 original patterns:** Transitional, Alpine snow, Woodland, Arid three-colour, Rock chip,
+  Digital woodland, Digital desert, Urban blocks, Tiger stripe, Splinter, Dappled spots,
+  Brushstroke and Pebble, each with several palettes and editable colours. Pebble builds every
+  colour from whole, irregular stone shapes that group into clumps, and comes in many colourways
+  (arid and urban stone, foliage, forest floor, bold earth, grey stone, pale and the cold cards).
 - **Plate side or whole model.** Patterns are defined as 3D fields, so a whole model is painted
   without seams. The plate side is painted from the same field in the bed plane, with a clean-up pass
   that removes specks and slivers too thin to print.
@@ -98,7 +123,8 @@ Transitional in other palettes:
   Bambu Lab PLA Wood or Polymaker Panchroma Matte colours, shown as palette cards (for example
   Transitional: Desert, Darker brown, Bone base, Tan & bone, Sage, Stone, Khaki, Arid, Earth and
   Night in PLA Matte). Transitional also has an arid and a tropical colourway (Arid sand and
-  Tropical) in both matte lines. Every pattern has cold and winter cards in both matte lines, made
+  Tropical) in both matte lines, and Pebble has a colourway for most places (Arid stone, Urban
+  stone, Foliage, Forest floor, Bold earth, Grey stone, Pale). Every pattern has cold and winter cards in both matte lines, made
   only of blues, greys and whites: Glacier, Sea ice, and Polar night or Frost. PLA Wood has one
   all-wood combination per pattern and one that adds PLA Matte where wood has no close match, mostly
   greens, black and greys (Oak & birch and Oak & olive for Transitional). The pattern's own colours

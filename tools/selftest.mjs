@@ -94,7 +94,7 @@ for (const pat of PATTERNS) {
   const r = await runCase('two_' + pat.id, boxMesh(120, 80, 6), { pattern: pat.id, mode: 'plate', seed: 11, resolution: 0.4, colors: two });
   check(shares(r, two).every((x) => x > 0.02), `${pat.id} with 2 colours: shares ${shares(r, two).map((x) => (100 * x).toFixed(1))}`);
 }
-for (const id of ['transitional', 'digital', 'spots', 'splinter', 'arid']) {
+for (const id of ['transitional', 'digital', 'spots', 'splinter', 'arid', 'pebble']) {
   const pat = PATTERNS.find((p) => p.id === id);
   const ten = pat.colors.map(([name, hex], i) => ({ role: i, name, hex, amount: pat.amounts[i], slot: i + 1 }));
   for (let k = 0; ten.length < 10; k++) ten.push({ role: pat.colors.length + k, name: 'extra ' + k, hex: MUTED[k], amount: null, slot: ten.length + 1 });

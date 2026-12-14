@@ -18,14 +18,13 @@ const DIR = 'docs/samples/';
 const MAIN_LINE = 'bambu-pla-matte';
 // every pattern in its first palette of MAIN_LINE (the card at the top of its list) ...
 const GALLERY = PATTERNS.map((p) => [p.id, MAIN_LINE, COMBOS[MAIN_LINE][p.id][0][0]]);
-// ... and Transitional in some of its other palettes, from all three palette lines
+// ... and some patterns in more of their palettes, from all three palette lines
 const COLOURWAYS = [
-  ['transitional', 'bambu-pla-matte', 'Arid sand'],
-  ['transitional', 'bambu-pla-matte', 'Tropical'],
-  ['transitional', 'bambu-pla-matte', 'Night'],
-  ['transitional', 'bambu-pla-matte', 'Glacier'],
-  ['transitional', 'bambu-pla-wood', 'Oak & olive'],
-  ['transitional', 'polymaker-panchroma-matte', 'Army'],
+  ['transitional', [['bambu-pla-matte', 'Arid sand'], ['bambu-pla-matte', 'Tropical'], ['bambu-pla-matte', 'Night'],
+    ['bambu-pla-matte', 'Glacier'], ['bambu-pla-wood', 'Oak & olive'], ['polymaker-panchroma-matte', 'Army']]],
+  ['pebble', [['bambu-pla-matte', 'Urban stone'], ['bambu-pla-matte', 'Foliage'], ['bambu-pla-matte', 'Forest floor'],
+    ['bambu-pla-matte', 'Bold earth'], ['bambu-pla-matte', 'Grey stone'], ['bambu-pla-matte', 'Pale'],
+    ['bambu-pla-matte', 'Glacier'], ['bambu-pla-wood', 'Riverbed'], ['polymaker-panchroma-matte', 'Arid stone']]],
 ];
 const SETTINGS = { seed: 7, scale: 1, rotation: 0, roughness: 1, minFeature: 1.2 };   // the page's defaults
 const W_MM = 160, H_MM = 100, MM = 0.25, SS = 3;          // mm per pixel, SS × SS samples per pixel
@@ -117,24 +116,20 @@ const once = (file) => {
   return file;
 };
 const gallery = await table(GALLERY, (pid) => once(`${pid}.png`));
-const colourways = await table(COLOURWAYS, (pid, card) => once(`${pid}-${slug(card)}.png`));
-const block = [
-  '<!-- Made by tools/render-samples.mjs: change the tool and run it again rather than editing this. -->',
-  gallery,
-  '',
-  `${PATTERN_BY_ID.transitional.name} in other palettes:`,
-  '',
-  colourways,
-].join('\n');
+const block = ['<!-- Made by tools/render-samples.mjs: change the tool and run it again rather than editing this. -->', gallery];
+for (const [pid, list] of COLOURWAYS) {
+  const t = await table(list.map(([lineId, card]) => [pid, lineId, card]), (p, card) => once(`${p}-${slug(card)}.png`));
+  block.push('', `${PATTERN_BY_ID[pid].name} in other palettes:`, '', t);
+}
 
 const readme = new URL('README.md', ROOT);
 const md = await readFile(readme, 'utf8');
 const START = '<!-- samples:start -->', END = '<!-- samples:end -->';
 const a = md.indexOf(START), b = md.indexOf(END);
 if (a < 0 || b < a) {
-  console.log(block + `\n\nREADME.md has no ${START} … ${END} markers; the block is printed above.`);
+  console.log(block.join('\n') + `\n\nREADME.md has no ${START} … ${END} markers; the block is printed above.`);
 } else {
-  await writeFile(readme, md.slice(0, a + START.length) + '\n' + block + '\n' + md.slice(b));
+  await writeFile(readme, md.slice(0, a + START.length) + '\n' + block.join('\n') + '\n' + md.slice(b));
   console.log('updated README.md');
 }
 const stale = (await readdir(new URL(DIR, ROOT))).filter((f) => f.endsWith('.png') && !made.has(f));
