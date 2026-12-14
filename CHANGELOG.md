@@ -2,6 +2,16 @@
 
 All notable changes to CamoMesh are recorded here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.5.0 (2026-12-13)
+
+- **Cold and winter palettes** in Bambu Lab PLA Matte: three more combinations for every pattern,
+  made only of blues, greys and whites (Ice Blue, Marine Blue, Dark Blue, Ash Gray, Nardo Gray,
+  Charcoal and Ivory White). Glacier has a white base with ice blue, grey and navy; Polar night is
+  dark grey and navy; Sea ice has an ice blue base with white and marine blue. Alpine snow,
+  Transitional, Tiger stripe and Urban blocks get Frost (a grey base with white and ice blue)
+  instead of Polar night: Alpine snow is a snow pattern, and the other three already have a dark
+  grey-and-navy card.
+
 ## 1.4.0 (2026-12-13)
 
 - **PLA Wood with some PLA Matte**: every pattern has a second Bambu Lab PLA Wood combination

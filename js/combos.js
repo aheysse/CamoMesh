@@ -11,6 +11,9 @@ import { LINE_BY_ID } from './filaments.js';
 const matte = (name) => `bambu-pla-matte:${name}`;
 
 export const COMBOS = {
+  // The last three of each pattern are cold and winter palettes of only blues, greys and whites:
+  // Glacier (white base), Polar night (dark grey and navy) and Sea ice (ice blue base). Frost (a grey
+  // base) takes Polar night's place on Alpine snow and where a dark grey-and-navy card exists.
   'bambu-pla-matte': {
     transitional: [
       ['Desert', ['Desert Tan', 'Dark Green', 'Caramel', 'Dark Chocolate', 'Bone White']],
@@ -23,12 +26,18 @@ export const COMBOS = {
       ['Arid', ['Bone White', 'Dark Green', 'Latte Brown', 'Dark Brown', 'Desert Tan']],
       ['Earth', ['Caramel', 'Dark Green', 'Dark Brown', 'Dark Chocolate', 'Desert Tan']],
       ['Night', ['Ash Gray', 'Nardo Gray', 'Charcoal', 'Dark Blue', 'Bone White']],
+      ['Glacier', ['Ivory White', 'Ice Blue', 'Ash Gray', 'Dark Blue', 'Nardo Gray']],
+      ['Frost', ['Ash Gray', 'Ivory White', 'Ice Blue', 'Charcoal', 'Nardo Gray']],
+      ['Sea ice', ['Ice Blue', 'Ivory White', 'Marine Blue', 'Dark Blue', 'Ash Gray']],
     ],
     alpine: [
       ['Snow', ['Ivory White', 'Ash Gray', 'Nardo Gray', 'Charcoal', 'Bone White']],
       ['Rock', ['Bone White', 'Ash Gray', 'Nardo Gray', 'Charcoal', 'Ivory White']],
       ['Birch', ['Ivory White', 'Bone White', 'Dark Brown', 'Charcoal', 'Ash Gray']],
       ['Tan & bone', ['Bone White', 'Desert Tan', 'Dark Green', 'Dark Brown', 'Ivory White']],
+      ['Glacier', ['Ivory White', 'Ice Blue', 'Ash Gray', 'Dark Blue', 'Nardo Gray']],
+      ['Frost', ['Ash Gray', 'Ice Blue', 'Ivory White', 'Dark Blue', 'Nardo Gray']],
+      ['Sea ice', ['Ice Blue', 'Ivory White', 'Marine Blue', 'Dark Blue', 'Ash Gray']],
     ],
     woodland: [
       ['Classic', ['Desert Tan', 'Dark Green', 'Dark Brown', 'Charcoal', 'Caramel']],
@@ -38,17 +47,26 @@ export const COMBOS = {
       ['Autumn', ['Caramel', 'Dark Green', 'Terracotta', 'Dark Chocolate', 'Desert Tan']],
       ['Jungle', ['Dark Green', 'Dark Chocolate', 'Dark Brown', 'Charcoal', 'Grass Green']],
       ['Tan & bone', ['Bone White', 'Dark Green', 'Desert Tan', 'Dark Brown', 'Caramel']],
+      ['Glacier', ['Ivory White', 'Ice Blue', 'Ash Gray', 'Dark Blue', 'Nardo Gray']],
+      ['Polar night', ['Nardo Gray', 'Dark Blue', 'Ash Gray', 'Charcoal', 'Ice Blue']],
+      ['Sea ice', ['Ice Blue', 'Ivory White', 'Marine Blue', 'Dark Blue', 'Ash Gray']],
     ],
     arid: [
       ['Desert', ['Desert Tan', 'Caramel', 'Bone White', 'Latte Brown']],
       ['Dune', ['Bone White', 'Latte Brown', 'Desert Tan', 'Caramel']],
       ['Red rock', ['Desert Tan', 'Terracotta', 'Latte Brown', 'Caramel']],
       ['Tan & bone', ['Desert Tan', 'Bone White', 'Dark Brown', 'Dark Green']],
+      ['Glacier', ['Ivory White', 'Ice Blue', 'Ash Gray', 'Nardo Gray']],
+      ['Polar night', ['Nardo Gray', 'Dark Blue', 'Ash Gray', 'Charcoal']],
+      ['Sea ice', ['Ice Blue', 'Ivory White', 'Marine Blue', 'Ash Gray']],
     ],
     rockchip: [
       ['Desert', ['Desert Tan', 'Caramel', 'Charcoal', 'Ivory White', 'Latte Brown']],
       ['Clay', ['Latte Brown', 'Terracotta', 'Dark Chocolate', 'Bone White', 'Caramel']],
       ['Tan & bone', ['Desert Tan', 'Dark Green', 'Dark Brown', 'Bone White', 'Caramel']],
+      ['Glacier', ['Ivory White', 'Ice Blue', 'Dark Blue', 'Ash Gray', 'Nardo Gray']],
+      ['Polar night', ['Nardo Gray', 'Dark Blue', 'Charcoal', 'Ivory White', 'Ash Gray']],
+      ['Sea ice', ['Ice Blue', 'Marine Blue', 'Dark Blue', 'Ivory White', 'Ash Gray']],
     ],
     digital: [
       ['Woodland', ['Bone White', 'Dark Green', 'Dark Brown', 'Charcoal', 'Desert Tan']],
@@ -56,38 +74,59 @@ export const COMBOS = {
       ['Desert', ['Desert Tan', 'Caramel', 'Dark Brown', 'Latte Brown', 'Bone White']],
       ['Urban', ['Ash Gray', 'Nardo Gray', 'Charcoal', 'Bone White', 'Ivory White']],
       ['Arctic', ['Ivory White', 'Bone White', 'Ash Gray', 'Nardo Gray', 'Charcoal']],
+      ['Glacier', ['Ivory White', 'Ice Blue', 'Ash Gray', 'Dark Blue', 'Nardo Gray']],
+      ['Polar night', ['Nardo Gray', 'Dark Blue', 'Ash Gray', 'Charcoal', 'Ice Blue']],
+      ['Sea ice', ['Ice Blue', 'Ivory White', 'Marine Blue', 'Dark Blue', 'Ash Gray']],
     ],
     'digital-desert': [
       ['Desert', ['Desert Tan', 'Latte Brown', 'Caramel', 'Dark Green', 'Bone White']],
       ['Dark sand', ['Latte Brown', 'Caramel', 'Dark Brown', 'Dark Green', 'Desert Tan']],
       ['Tan & bone', ['Bone White', 'Desert Tan', 'Dark Brown', 'Dark Green', 'Caramel']],
+      ['Glacier', ['Ivory White', 'Ice Blue', 'Ash Gray', 'Dark Blue', 'Nardo Gray']],
+      ['Polar night', ['Nardo Gray', 'Dark Blue', 'Ash Gray', 'Charcoal', 'Ice Blue']],
+      ['Sea ice', ['Ice Blue', 'Ivory White', 'Marine Blue', 'Dark Blue', 'Ash Gray']],
     ],
     urban: [
       ['Concrete', ['Bone White', 'Ash Gray', 'Nardo Gray', 'Charcoal', 'Ivory White']],
       ['Navy', ['Ash Gray', 'Nardo Gray', 'Dark Blue', 'Charcoal', 'Ice Blue']],
       ['Brick', ['Latte Brown', 'Terracotta', 'Dark Red', 'Charcoal', 'Bone White']],
       ['Tan & bone', ['Bone White', 'Desert Tan', 'Dark Green', 'Dark Brown', 'Ash Gray']],
+      ['Glacier', ['Ivory White', 'Ice Blue', 'Ash Gray', 'Dark Blue', 'Nardo Gray']],
+      ['Frost', ['Ash Gray', 'Ivory White', 'Ice Blue', 'Charcoal', 'Nardo Gray']],
+      ['Sea ice', ['Ice Blue', 'Ivory White', 'Marine Blue', 'Dark Blue', 'Ash Gray']],
     ],
     tiger: [
       ['Jungle', ['Desert Tan', 'Dark Green', 'Dark Brown', 'Charcoal', 'Caramel']],
       ['Desert', ['Desert Tan', 'Caramel', 'Dark Brown', 'Dark Chocolate', 'Latte Brown']],
       ['Night', ['Nardo Gray', 'Ash Gray', 'Dark Blue', 'Charcoal', 'Bone White']],
       ['Tan & bone', ['Desert Tan', 'Dark Green', 'Bone White', 'Dark Brown', 'Caramel']],
+      ['Glacier', ['Ivory White', 'Ice Blue', 'Ash Gray', 'Dark Blue', 'Nardo Gray']],
+      ['Frost', ['Ash Gray', 'Ivory White', 'Ice Blue', 'Charcoal', 'Nardo Gray']],
+      ['Sea ice', ['Ice Blue', 'Ivory White', 'Marine Blue', 'Dark Blue', 'Ash Gray']],
     ],
     splinter: [
       ['Field', ['Desert Tan', 'Dark Green', 'Caramel', 'Dark Chocolate', 'Bone White']],
       ['Grey', ['Bone White', 'Nardo Gray', 'Dark Brown', 'Charcoal', 'Ash Gray']],
       ['Tan & bone', ['Desert Tan', 'Dark Green', 'Bone White', 'Dark Brown', 'Caramel']],
+      ['Glacier', ['Ivory White', 'Ice Blue', 'Ash Gray', 'Dark Blue', 'Nardo Gray']],
+      ['Polar night', ['Nardo Gray', 'Dark Blue', 'Ash Gray', 'Charcoal', 'Ice Blue']],
+      ['Sea ice', ['Ice Blue', 'Ivory White', 'Marine Blue', 'Dark Blue', 'Ash Gray']],
     ],
     spots: [
       ['Summer', ['Desert Tan', 'Dark Green', 'Dark Brown', 'Charcoal', 'Terracotta']],
       ['Desert', ['Desert Tan', 'Caramel', 'Dark Brown', 'Dark Chocolate', 'Latte Brown']],
       ['Tan & bone', ['Desert Tan', 'Dark Green', 'Bone White', 'Dark Brown', 'Terracotta']],
+      ['Glacier', ['Ivory White', 'Ice Blue', 'Ash Gray', 'Dark Blue', 'Nardo Gray']],
+      ['Polar night', ['Nardo Gray', 'Dark Blue', 'Ash Gray', 'Charcoal', 'Ice Blue']],
+      ['Sea ice', ['Ice Blue', 'Ivory White', 'Marine Blue', 'Dark Blue', 'Ash Gray']],
     ],
     brushstroke: [
       ['Field', ['Desert Tan', 'Dark Green', 'Dark Brown', 'Charcoal', 'Caramel']],
       ['Mud', ['Latte Brown', 'Caramel', 'Dark Chocolate', 'Charcoal', 'Desert Tan']],
       ['Tan & bone', ['Desert Tan', 'Dark Green', 'Bone White', 'Dark Brown', 'Caramel']],
+      ['Glacier', ['Ivory White', 'Ice Blue', 'Ash Gray', 'Dark Blue', 'Nardo Gray']],
+      ['Polar night', ['Nardo Gray', 'Dark Blue', 'Ash Gray', 'Charcoal', 'Ice Blue']],
+      ['Sea ice', ['Ice Blue', 'Ivory White', 'Marine Blue', 'Dark Blue', 'Ash Gray']],
     ],
   },
   // PLA Wood has six wood tones and no greens or greys. The first combo of each pattern is all wood,
