@@ -223,7 +223,8 @@ export async function read3MF(buffer) {
       users, names: objects.map((o) => o.name), ids: objects.map((o) => o.objectid), supports,
       // layer heights and how deep painted bed faces colour (Bambu: bottom_color_penetration_layers)
       layers: { first: +projectSettings.initial_layer_print_height || null, height: +projectSettings.layer_height || null,
-        depth: +projectSettings.bottom_color_penetration_layers || null },
+        depth: +projectSettings.bottom_color_penetration_layers || null,
+        nozzle: +(Array.isArray(projectSettings.nozzle_diameter) ? projectSettings.nozzle_diameter[0] : projectSettings.nozzle_diameter) || null },
     };
   }
   return { kind: '3mf', entries, root, texts, models, parts, objects, flavour, filamentColours, projectSettings, projectSettingsText,

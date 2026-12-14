@@ -124,9 +124,10 @@ Pebble in other palettes:
 - **Controls** for size, rotation, edge detail, smallest feature and layout (seed), each with a
   button that puts it back to its default, a live preview, and per-colour amount and filament number.
   An *i* button next to each setting describes it.
-- **Colour depth** (plate side): how many layers up the colour goes, with a suggested value (2, or 3
-  when a light colour sits over a darker filament or a filament is see-through) and the depth in mm
-  from the project's layer heights. Painting into a Bambu Studio project sets it there ("Bottom paint
+- **Colour depth** (plate side): how many layers up the colour goes, with a suggested value (about
+  0.4 mm, or about 0.6 mm when a light colour sits over a darker filament or a filament is
+  see-through) and each choice's depth in mm: from a loaded project's own layer heights, or for a
+  0.4 mm nozzle (0.2 mm layers) or a 0.6 mm nozzle (0.3 mm layers). Painting into a Bambu Studio project sets it there ("Bottom paint
   penetration layers"); for a new 3MF the summary says what to set.
 - **2 to 10 colours:** remove any colour but the base (down to 2), or add extra layers in the
   pattern's own style, each on its own filament (up to 10). Each extra layer has its own noise, so

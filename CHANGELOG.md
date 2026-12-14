@@ -2,6 +2,15 @@
 
 All notable changes to CamoMesh are recorded here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.12.0 (2026-12-14)
+
+- **Colour depth for 0.6 mm nozzles**: a *Layers* choice under Colour depth gives each choice's depth
+  in mm for a 0.4 mm nozzle (0.2 mm layers) or a 0.6 mm nozzle (0.3 mm layers), as Bambu Studio's
+  standard profiles print. With a project loaded, its own nozzle and layer heights are used and shown.
+- The suggested depth now aims for a depth in mm rather than a number of layers: about 0.4 mm, or
+  about 0.6 mm for a light colour over a darker filament or a see-through filament. With 0.2 mm layers
+  that is 2 or 3 layers as before; with the thicker layers of a 0.6 mm nozzle it is fewer.
+
 ## 1.11.0 (2026-12-14)
 
 - **Descriptions**: an *i* button next to each setting (palettes, colour rows, where to paint, colour

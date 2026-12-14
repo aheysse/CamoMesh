@@ -411,6 +411,7 @@ button.info:hover, button.info[aria-expanded="true"] { color: var(--accent); }
 .segrow { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
 .segrow .seg { flex: 1; margin-top: 0; }
 #depth-row { margin-top: 10px; }
+#nozzle-row { margin-top: 6px; }
 .colors-head > span:last-child { margin-left: -16px; }
 .opts { display: flex; flex-direction: column; gap: 4px; margin: 8px 0 10px; font-size: 13px; }
 .slider.has-reset { grid-template-columns: 132px 1fr 62px 24px; }

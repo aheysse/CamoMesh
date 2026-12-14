@@ -12,7 +12,7 @@ import { COMBOS, EXTRA_ORDER, SOURCE_LABELS, comboColor } from './combos.js';
 import { startHelpers } from './paintpool.js';
 import { planFilaments, lineOfPreset } from './core/projectfil.js';
 
-const VERSION = '1.11.0';
+const VERSION = '1.12.0';
 const STORE = 'camomesh.settings.v1';
 const $ = (id) => document.getElementById(id);
 const fmtInt = (n) => Math.round(n).toLocaleString('en-US').replace(/,/g, ' ');
@@ -23,7 +23,7 @@ const fmt1 = (n) => (Math.round(n * 10) / 10).toFixed(1);
 // what a first visit starts with, and what Reset settings goes back to
 const DEFAULT_SETTINGS = Object.freeze({
   pattern: 'transitional', seed: 7, scale: 1, rotation: 0, roughness: 1, minFeature: 1.2, resolution: 0.3, mode: 'plate',
-  recut: true, recutPreview: false, depth: 'auto',
+  recut: true, recutPreview: false, depth: 'auto', nozzle: 0.4,
 });
 
 const state = {
@@ -97,6 +97,7 @@ function applySettings(s, perPattern) {
   if (s.mode === 'plate' || s.mode === 'whole') st.mode = s.mode;
   for (const k of ['recut', 'recutPreview']) if (typeof s[k] === 'boolean') st[k] = s[k];
   if (s.depth === 'auto' || (Number.isInteger(s.depth) && s.depth >= 1 && s.depth <= 10)) st.depth = s.depth;
+  if (s.nozzle === 0.4 || s.nozzle === 0.6) st.nozzle = s.nozzle;
   if (perPattern && typeof perPattern === 'object') state.perPattern = perPattern;
   const n = PATTERN_BY_ID[st.pattern].colors.length;
   const pe = PATTERN_BY_ID[st.pattern];
@@ -755,8 +756,18 @@ function renderColorNote() {
 
 // ---------------------------------------------------------------- colour depth (plate side)
 
-/** How many layers deep the plate side's colour should go: a light colour over a darker filament
- * behind it, or a see-through filament (TD of 2 mm or more), needs 3; anything else 2. */
+// the first and other layer heights of Bambu Studio's standard profiles, by nozzle
+const NOZZLE_LAYERS = { 0.4: { first: 0.2, height: 0.2 }, 0.6: { first: 0.3, height: 0.3 } };
+/** Layer heights: the loaded project's own, or those of the chosen nozzle. */
+function layerHeights() {
+  const l = state.kind === '3mf' && state.target === 'project' && state.filaments ? state.filaments.layers : null;
+  if (l && l.first && l.height) return { ...l, project: true };
+  const n = state.settings.nozzle === 0.6 ? 0.6 : 0.4;
+  return { ...NOZZLE_LAYERS[n], nozzle: n, project: false };
+}
+
+/** How many layers deep the plate side's colour should go: about 0.4 mm, or about 0.6 mm when a light
+ * colour sits over a darker filament behind it or a filament is see-through (TD of 2 mm or more). */
 function suggestedDepth() {
   const cols = state.settings.colors;
   const plan = currentPlan();
@@ -770,23 +781,36 @@ function suggestedDepth() {
     behind = c ? c.hex : null;
   }
   const Lb = behind && /^#[0-9a-f]{6}$/i.test(behind) ? lab(behind)[0] : null;
-  let n = 2;
+  let target = 0.4;
   for (const c of cols) {
-    if (Lb !== null && lab(c.hex)[0] - Lb > 35) n = 3;
+    if (Lb !== null && lab(c.hex)[0] - Lb > 35) target = 0.6;
     const line = c.filament && LINE_BY_ID[c.filament.line];
     const f = line && line.colors.find((x) => x[0] === c.filament.name);
-    if (f && f[2] >= 2) n = 3;
+    if (f && f[2] >= 2) target = 0.6;
   }
-  return n;
+  const { first, height } = layerHeights();
+  return Math.min(10, Math.max(1, Math.ceil((target - first) / height - 1e-6) + 1));
 }
 const depthLayers = () => (Number.isInteger(state.settings.depth) ? state.settings.depth : suggestedDepth());
-/** The depth of n layers in mm, when the project gives its layer heights. */
+/** The depth of n layers in mm. */
 function depthMm(n) {
-  const l = state.kind === '3mf' && state.target === 'project' && state.filaments ? state.filaments.layers : null;
-  return l && l.first && l.height ? l.first + (n - 1) * l.height : null;
+  const l = layerHeights();
+  return l.first + (n - 1) * l.height;
 }
 function renderDepth() {
   $('depth-row').hidden = state.settings.mode !== 'plate';
+  $('nozzle-row').hidden = state.settings.mode !== 'plate';
+  // the layers the depths are worked out for: a project's own, or a nozzle's standard ones
+  const l = layerHeights(), nz = $('s-nozzle');
+  const nopts = l.project
+    ? [['project', `This project's: ${l.height} mm${l.first !== l.height ? `, first ${l.first} mm` : ''}${l.nozzle ? ` (${l.nozzle} mm nozzle)` : ''}`]]
+    : Object.entries(NOZZLE_LAYERS).map(([n, h]) => [n, `${n} mm nozzle: ${h.height.toFixed(1)} mm layers`]);
+  if (nz.options.length !== nopts.length || [...nz.options].some((o, i) => o.text !== nopts[i][1])) {
+    nz.textContent = '';
+    for (const [v, t] of nopts) nz.append(new Option(t, v));
+  }
+  nz.value = l.project ? 'project' : String(state.settings.nozzle === 0.6 ? 0.6 : 0.4);
+  nz.disabled = l.project;
   const sel = $('s-depth');
   const mm = (n) => { const v = depthMm(n); return v ? ` (${v.toFixed(2)} mm)` : ''; };
   const sug = suggestedDepth();
@@ -799,6 +823,10 @@ function renderDepth() {
   }
   sel.value = want;
 }
+$('s-nozzle').addEventListener('change', () => {
+  const v = +$('s-nozzle').value;
+  if (v === 0.4 || v === 0.6) { state.settings.nozzle = v; changed({ repaint: false }); }
+});
 $('s-depth').addEventListener('change', () => {
   const v = $('s-depth').value;
   state.settings.depth = v === 'auto' ? 'auto' : +v;
