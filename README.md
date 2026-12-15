@@ -148,9 +148,10 @@ Pebble in other palettes:
   fine details, then any extra layers). Drag a colour along the row, or move it with the arrow keys,
   to paint another layer with it; the colours in between slide over. Each colour keeps its filament
   number. Every colour row says what it paints (base, large blotches, branches and so on).
-- **Real filament colours:** 13 filament lines (Bambu Lab PLA Matte, PLA Basic, PLA Lite,
+- **Real filament colours:** 17 filament lines (Bambu Lab PLA Matte, PLA Basic, PLA Lite,
   PLA Tough+, PLA Wood, PETG HF, PETG Matte, PETG Basic and ASA; Polymaker Panchroma Matte, Panchroma PLA,
-  Panchroma Satin and PolyLite PLA). Click a colour swatch to pick any of them by hand.
+  Panchroma Satin and PolyLite PLA; SUNLU PLA Matte, PLA+, PLA+ 2.0 and PETG). Click a colour swatch to
+  pick any of them by hand.
 - **Sample models, made in code:** box lid and hex coaster (painted on the plate side), and a
   rounded cube, sphere, dome, can, torus, ribbed grip and a lumpy rock (painted all over). Pick one
   on the start screen or from the *Sample models* menu; it switches to the right painting mode.
@@ -297,8 +298,8 @@ Every pattern is an original procedural design generated from seeded noise. The 
 describe general styles; they are not the names of official, proprietary or trademarked camouflage,
 and no existing pattern artwork is used.
 
-Bambu Lab, Bambu Studio, Polymaker, Panchroma, PolyLite, OrcaSlicer and PrusaSlicer are trademarks
-of their respective owners and are named only to describe compatibility and colours. CamoMesh is not
+Bambu Lab, Bambu Studio, Polymaker, Panchroma, PolyLite, SUNLU, OrcaSlicer and PrusaSlicer are
+trademarks of their respective owners and are named only to describe compatibility and colours. CamoMesh is not
 affiliated with or endorsed by any of them. Filament colours are the values the makers publish;
 colours on a screen are approximate. See [NOTICE.md](NOTICE.md) for the sources.
 

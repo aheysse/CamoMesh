@@ -7,6 +7,8 @@
 // colour going on a new filament instead. A new filament is a copy of one in the project, of the
 // same material as the colour where there is one, so the settings it prints with are real ones.
 
+import { FILAMENT_LINES } from '../filaments.js';
+
 // Settings that hold one value per filament but do not start with "filament_" (sorted from Bambu
 // Studio 02.01 and 02.09 projects with different filament counts). Any "filament_..." list is
 // taken as per filament too.
@@ -42,14 +44,22 @@ export function codeStates(code, out) {
   return out;
 }
 
-/** Does a filament preset name (filament_settings_id) belong to a line { brand, line }? */
-export function presetMatches(preset, line) {
-  if (!preset || !line) return false;
-  const norm = (s) => s.toLowerCase().replace(/\+/g, ' plus').replace(/[^a-z0-9]+/g, ' ').trim();
-  const p = ' ' + norm(preset.split('@')[0]) + ' ';
-  if (!p.includes(' ' + norm(line.line) + ' ')) return false;
-  const brand = norm(line.brand).split(' ')[0];
+const normName = (s) => s.toLowerCase().replace(/\+/g, ' plus').replace(/[^a-z0-9]+/g, ' ').trim();
+/** Does a preset name hold the line's brand and name (more words around them are fine)? */
+function namesLine(preset, line) {
+  const p = ' ' + normName(preset.split('@')[0]) + ' ';
+  if (!p.includes(' ' + normName(line.line) + ' ')) return false;
+  const brand = normName(line.brand).split(' ')[0];
   return p.includes(' ' + brand + ' ') || (brand === 'polymaker' && /panchroma|polylite/.test(p));
+}
+/**
+ * Does a filament preset name (filament_settings_id) belong to a line { brand, line }? Not when
+ * another line's longer name fits it too: "SUNLU PLA+ 2.0" is SUNLU PLA+ 2.0, not SUNLU PLA+.
+ */
+export function presetMatches(preset, line) {
+  if (!preset || !line || !namesLine(preset, line)) return false;
+  const n = normName(line.line).length;
+  return !FILAMENT_LINES.some((l) => l.id !== line.id && normName(l.line).length > n && namesLine(preset, l));
 }
 
 /**

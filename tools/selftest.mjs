@@ -245,6 +245,15 @@ for (const [name, mesh, pattern, extra, mode] of [
   const matte = LINE_BY_ID['bambu-pla-matte'];
   check(presetMatches('Bambu PLA Matte @BBL A1', matte) && presetMatches('Bambu PLA Matte Flow Rate Calibrated', matte)
     && !presetMatches('Bambu PLA Basic @BBL A1', matte) && !presetMatches('Generic PLA', matte), 'presetMatches');
+  // SUNLU's line names nest ("PLA+" is in "PLA+ 2.0"): each of its presets goes to its own line
+  for (const [preset, id] of [['SUNLU PLA Matte @BBL A1', 'sunlu-pla-matte'], ['SUNLU PLA+ @BBL X1', 'sunlu-pla-plus'],
+    ['SUNLU PLA+ 2.0 @BBL P1P', 'sunlu-pla-plus-2-0'], ['SUNLU PETG @BBL X1', 'sunlu-petg'], ['Bambu PLA Matte @BBL X2D', 'bambu-pla-matte'],
+    ['Bambu PLA Basic @BBL A1', 'bambu-pla-basic'], ['Bambu PETG HF @BBL X1C', 'bambu-petg-hf'], ['Bambu PLA Matte Flow Rate Calibrated', 'bambu-pla-matte']]) {
+    const l = lineOfPreset(preset, FILAMENT_LINES);
+    check(l && l.id === id, `lineOfPreset ${preset}: ${l && l.id}`);
+  }
+  check(!presetMatches('SUNLU PLA+ 2.0 @BBL X1', LINE_BY_ID['sunlu-pla-plus']) && !lineOfPreset('Generic PLA @BBL X1', FILAMENT_LINES),
+    'SUNLU PLA+ 2.0 is not PLA+; Generic PLA is no line');
   check([...codeStates('1C0C48', new Set())].sort().join() === '1,2,3,4', `codeStates: ${[...codeStates('1C0C48', new Set())]}`);
   // one value per filament (Bambu Studio 02.01, A1): filament 1 lid and label, 2 base, 3 nothing, 4 clips
   const F = 4;
@@ -279,6 +288,12 @@ for (const [name, mesh, pattern, extra, mode] of [
   check(doneP.ps.filament_settings_id.join() === 'Bambu PLA Matte @BBL A1,Bambu PLA Basic @BBL A1,Bambu PLA Matte @BBL A1,Bambu PLA Matte @BBL A1,'
     + 'Bambu PLA Matte @BBL A1,Bambu PLA Matte @BBL A1,Bambu PLA Matte @BBL A1' && planP.changes.every((c) => c.assumed),
   `pattern colours get the object's material: ${doneP.ps.filament_settings_id}`);
+  // SUNLU colours in a project of Bambu filaments have no filament of their own to copy: each is
+  // marked to be set to SUNLU PLA Matte in the slicer
+  const sunlu = LINE_BY_ID['sunlu-pla-matte'];
+  const planS = planFilaments(fil, 0, 1, cols.map((c) => ({ ...c, line: sunlu })), own);
+  check(planS.changes.length === 4 && planS.changes.every((c) => c.material === 'other' && c.line === sunlu),
+    `SUNLU colours in a Bambu project: ${JSON.stringify(planS.changes.map((c) => [c.kind, c.material, c.line && c.line.id]))}`);
   // the plate side's colour depth, listed as changed from the process preset like Bambu Studio does
   const pd = { bottom_color_penetration_layers: '3', different_settings_to_system: ['brim_type;wall_loops', '', 'm'] };
   check(setColourDepth(pd, 2) && pd.bottom_color_penetration_layers === '2' && pd.different_settings_to_system[0] === 'bottom_color_penetration_layers;brim_type;wall_loops',

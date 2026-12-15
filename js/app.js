@@ -12,7 +12,7 @@ import { COMBOS, EXTRA_ORDER, SOURCE_LABELS, comboColor } from './combos.js';
 import { startHelpers } from './paintpool.js';
 import { planFilaments, lineOfPreset } from './core/projectfil.js';
 
-const VERSION = '1.14.0';
+const VERSION = '1.15.0';
 const STORE = 'camomesh.settings.v1';
 const $ = (id) => document.getElementById(id);
 const fmtInt = (n) => Math.round(n).toLocaleString('en-US').replace(/,/g, ' ');
@@ -1288,7 +1288,7 @@ function describePlan(plan) {
   const assumed = plan.changes.find((c) => c.assumed);
   if (assumed) out.push(`Colours that are not filament colours (the pattern's own) get this object's material, ${assumed.line.brand} ${assumed.line.line}; choose a palette card for real filament colours.`);
   const other = plan.changes.filter((c) => c.material === 'other');
-  if (other.length) out.push(`The project has no ${listOf([...new Set(other.map((c) => (c.line ? c.line.line : 'matching')))])} filament to copy, so set filament${other.length > 1 ? 's' : ''} ${listOf(other.map((c) => String(c.slot)))} to it in the slicer.`);
+  if (other.length) out.push(`The project has no ${listOf([...new Set(other.map((c) => (c.line ? `${c.line.brand} ${c.line.line}` : 'matching')))])} filament to copy, so set filament${other.length > 1 ? 's' : ''} ${listOf(other.map((c) => String(c.slot)))} to it in the slicer.`);
   return out;
 }
 

@@ -12,6 +12,8 @@ the patterns, the WebGL viewer and the sample models were all written for this p
   `tools/make-filaments.mjs`; no Bambu Studio code is included.
 - **Polymaker filament colours** (`js/filaments.js`): the HEX and TD (transmission distance) values
   Polymaker publishes on its wiki page "HEX Codes and Transmission Distances".
+- **SUNLU filament colours** (`js/filaments.js`): the HEX values in the "Color Code" table of SUNLU's
+  product pages for PLA Matte, PLA+, PLA+ 2.0 and PETG (SUNLU publishes no TD values).
 - These are the makers' published colour values. Colours on a screen are approximate.
 
 ## Methods
@@ -26,8 +28,8 @@ the patterns, the WebGL viewer and the sample models were all written for this p
 
 ## Trademarks
 
-Bambu Lab, Bambu Studio, Polymaker, Panchroma, PolyLite, OrcaSlicer and PrusaSlicer are trademarks
-of their respective owners. They are named only to describe compatibility and colours. CamoMesh is
+Bambu Lab, Bambu Studio, Polymaker, Panchroma, PolyLite, SUNLU, OrcaSlicer and PrusaSlicer are
+trademarks of their respective owners. They are named only to describe compatibility and colours. CamoMesh is
 not affiliated with, sponsored by or endorsed by any of them.
 
 The camouflage patterns are original procedural designs. Their names describe general styles and are

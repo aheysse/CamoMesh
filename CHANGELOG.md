@@ -2,6 +2,15 @@
 
 All notable changes to CamoMesh are recorded here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.15.0 (2026-12-15)
+
+- **SUNLU colours**: SUNLU PLA Matte (16 colours), PLA+ (20), PLA+ 2.0 (28) and PETG (20), with the
+  HEX values SUNLU publishes on its product pages. They are in the colour picker's line list and get
+  their own cards under *Closest colours from any filament line*. These are the SUNLU lines Bambu
+  Studio has presets for, so a project's SUNLU filaments are recognised when painting into it.
+- A project filament's line is now the most specific one its preset name fits: "SUNLU PLA+ 2.0" is
+  SUNLU PLA+ 2.0, not SUNLU PLA+.
+
 ## 1.14.0 (2026-12-15)
 
 - **More layer heights for colour depth**: the *Layers* choice now has the layer heights of Bambu
