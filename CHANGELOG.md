@@ -2,6 +2,14 @@
 
 All notable changes to CamoMesh are recorded here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.14.0 (2026-12-15)
+
+- **More layer heights for colour depth**: the *Layers* choice now has the layer heights of Bambu
+  Studio's profiles: 0.08, 0.12, 0.16, 0.20, 0.24 and 0.28 mm with a 0.4 mm nozzle (after a 0.2 mm
+  first layer), and 0.18, 0.24 and 0.30 mm with a 0.6 mm nozzle (after a 0.3 mm first layer).
+- With fine layers the colour depth list goes further, to about 1 mm (up to 10 layers).
+- Settings saved with the earlier 0.4 or 0.6 mm nozzle choice keep their layers.
+
 ## 1.13.0 (2026-12-14)
 
 - **Credit on screen**: "CamoMesh by Aaron Heysse" now shows at the foot of the side panel, beside

@@ -126,9 +126,10 @@ Pebble in other palettes:
   An *i* button next to each setting describes it.
 - **Colour depth** (plate side): how many layers up the colour goes, with a suggested value (about
   0.4 mm, or about 0.6 mm when a light colour sits over a darker filament or a filament is
-  see-through) and each choice's depth in mm: from a loaded project's own layer heights, or for a
-  0.4 mm nozzle (0.2 mm layers) or a 0.6 mm nozzle (0.3 mm layers). Painting into a Bambu Studio project sets it there ("Bottom paint
-  penetration layers"); for a new 3MF the summary says what to set.
+  see-through) and each choice's depth in mm: from a loaded project's own layer heights, or for one
+  of Bambu Studio's layer heights (0.08 to 0.28 mm with a 0.4 mm nozzle, 0.18 to 0.30 mm with a
+  0.6 mm nozzle). Painting into a Bambu Studio project sets it there ("Bottom paint penetration
+  layers"); for a new 3MF the summary says what to set.
 - **2 to 10 colours:** remove any colour but the base (down to 2), or add extra layers in the
   pattern's own style, each on its own filament (up to 10). Each extra layer has its own noise, so
   adding or removing one leaves the others as they were.
