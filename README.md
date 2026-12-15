@@ -134,14 +134,17 @@ Pebble in other palettes:
   pattern's own style, each on its own filament (up to 10). Each extra layer has its own noise, so
   adding or removing one leaves the others as they were.
 - **Ready-made filament palettes:** every pattern has named combinations of Bambu Lab PLA Matte,
-  Bambu Lab PLA Wood or Polymaker Panchroma Matte colours, shown as palette cards (for example
-  Transitional: Desert, Darker brown, Bone base, Tan & bone, Sage, Stone, Khaki, Arid, Earth and
-  Night in PLA Matte). Transitional also has an arid and a tropical colourway (Arid sand and
-  Tropical) in both matte lines, and Pebble has a colourway for most places (Arid stone, Urban
-  stone, Foliage, Forest floor, Bold earth, Grey stone, Pale). Every pattern has cold and winter cards in both matte lines, made
-  only of blues, greys and whites: Glacier, Sea ice, and Polar night or Frost. PLA Wood has one
-  all-wood combination per pattern and one that adds PLA Matte where wood has no close match, mostly
-  greens, black and greys (Oak & birch and Oak & olive for Transitional). The pattern's own colours
+  Bambu Lab PLA Wood, Polymaker Panchroma Matte or SUNLU PLA Matte colours, shown as palette cards
+  (for example Transitional: Desert, Darker brown, Bone base, Tan & bone, Sage, Stone, Khaki, Arid,
+  Earth and Night in PLA Matte). Transitional also has an arid and a tropical colourway (Arid sand
+  and Tropical) in the Bambu Lab and Polymaker matte lines, and Pebble has a colourway for most
+  places (Arid stone, Urban stone, Foliage, Forest floor, Bold earth, Grey stone, Pale). Every
+  pattern has cold and winter cards in those two lines, made only of blues, greys and whites:
+  Glacier, Sea ice, and Polar night or Frost. PLA Wood has one all-wood combination per pattern and
+  one that adds PLA Matte where wood has no close match, mostly greens, black and greys (Oak & birch
+  and Oak & olive for Transitional). SUNLU PLA Matte has 4 to 7 cards per pattern, Glacier and Frost
+  among them; it has no dark brown, so cards that need one take Coffee Brown or Roasted Chestnut from
+  SUNLU PLA+ (glossy), and the menu calls it *SUNLU PLA Matte + PLA+*. The pattern's own colours
   and the *closest colours from any filament line* are offered too; the closest match uses
   CIEDE2000 and prefers opaque filaments where the maker publishes TD.
 - **Rearrange:** the colours in use sit in one row in layer order (base, large shapes, small shapes,

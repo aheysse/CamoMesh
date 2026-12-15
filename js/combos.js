@@ -9,6 +9,8 @@ import { LINE_BY_ID } from './filaments.js';
 // or 'line-id:Name' for a colour of another line (matte() writes one for Bambu Lab PLA Matte).
 // Names must match js/filaments.js; tools/render-combos.mjs checks them.
 const matte = (name) => `bambu-pla-matte:${name}`;
+// SUNLU PLA Matte has no dark brown: its cards take Coffee Brown and Roasted Chestnut from SUNLU PLA+
+const plus = (name) => `sunlu-pla-plus:${name}`;
 
 export const COMBOS = {
   // In both matte lines the last three of each pattern are cold and winter palettes of only blues,
@@ -327,11 +329,110 @@ export const COMBOS = {
       ['Sea ice', ['Pastel Ice', 'Sky Blue', 'Sapphire Blue', 'Army Blue', 'Cotton White']],
     ],
   },
+  // SUNLU PLA Matte, with Coffee Brown and Roasted Chestnut from SUNLU PLA+ (glossy) where a card needs
+  // a dark brown (never Roasted Chestnut and Black together: both are nearly black). Its cold cards
+  // are Glacier (white base with ocean blue, grey and black) and Frost (grey base with ocean blue,
+  // white and black); its Klein Blue is too bright for camouflage.
+  'sunlu-pla-matte': {
+    transitional: [
+      ['Desert', ['Oak', 'Olive Green', 'Clay', plus('Coffee Brown'), 'Bone White']],
+      ['Bone base', ['Bone White', 'Olive Green', 'Clay', plus('Coffee Brown'), 'Oak']],
+      ['Dark earth', ['Oak', 'Olive Green', plus('Coffee Brown'), plus('Roasted Chestnut'), 'Clay']],
+      ['Stone', ['Bone White', 'Olive Green', 'Grey', plus('Coffee Brown'), 'Oak']],
+      ['Arid sand', ['Oak', 'Bone White', 'Clay', plus('Coffee Brown'), 'White']],
+      ['Glacier', ['White', 'Ocean Blue', 'Grey', 'Black', 'Clay']],
+      ['Frost', ['Grey', 'Ocean Blue', 'White', 'Black', 'Bone White']],
+    ],
+    alpine: [
+      ['Snow', ['White', 'Clay', 'Grey', 'Black', 'Bone White']],
+      ['Rock', ['Bone White', 'Clay', 'Grey', 'Black', 'White']],
+      ['Glacier', ['White', 'Ocean Blue', 'Grey', 'Black', 'Clay']],
+      ['Frost', ['Grey', 'Ocean Blue', 'White', 'Black', 'Bone White']],
+    ],
+    woodland: [
+      ['Classic', ['Oak', 'Olive Green', plus('Coffee Brown'), 'Black', 'Clay']],
+      ['Dark', ['Clay', 'Olive Green', plus('Coffee Brown'), plus('Roasted Chestnut'), 'Oak']],
+      ['Glacier', ['White', 'Ocean Blue', 'Grey', 'Black', 'Clay']],
+      ['Frost', ['Grey', 'Ocean Blue', 'White', 'Black', 'Bone White']],
+    ],
+    arid: [
+      ['Desert', ['Oak', 'Clay', 'Bone White', plus('Coffee Brown')]],
+      ['Savannah', ['Clay', plus('Coffee Brown'), 'Oak', 'Bone White']],
+      ['Olive', ['Oak', 'Olive Green', 'Bone White', 'Clay']],
+      ['Glacier', ['White', 'Ocean Blue', 'Grey', 'Clay']],
+      ['Frost', ['Grey', 'Ocean Blue', 'White', 'Black']],
+    ],
+    rockchip: [
+      ['Desert', ['Oak', plus('Coffee Brown'), 'Black', 'Bone White', 'Clay']],
+      ['Stone', ['Clay', 'Grey', 'Black', 'White', 'Oak']],
+      ['Glacier', ['White', 'Grey', 'Black', 'Ocean Blue', 'Clay']],
+      ['Frost', ['Grey', 'Ocean Blue', 'Black', 'White', 'Bone White']],
+    ],
+    digital: [
+      ['Woodland', ['Oak', 'Olive Green', plus('Coffee Brown'), 'Black', 'Clay']],
+      ['Urban', ['Clay', 'Grey', 'Black', 'Bone White', 'White']],
+      ['Glacier', ['White', 'Ocean Blue', 'Grey', 'Black', 'Clay']],
+      ['Frost', ['Grey', 'Ocean Blue', 'White', 'Black', 'Bone White']],
+    ],
+    'digital-desert': [
+      ['Desert', ['Oak', 'Clay', plus('Coffee Brown'), 'Olive Green', 'Bone White']],
+      ['Pale', ['Bone White', 'Oak', 'Clay', plus('Coffee Brown'), 'White']],
+      ['Glacier', ['White', 'Ocean Blue', 'Grey', 'Black', 'Clay']],
+      ['Frost', ['Grey', 'Ocean Blue', 'White', 'Black', 'Bone White']],
+    ],
+    urban: [
+      ['Concrete', ['White', 'Clay', 'Grey', 'Black', 'Bone White']],
+      ['Sandstone', ['Bone White', 'Oak', 'Clay', plus('Coffee Brown'), 'White']],
+      ['Glacier', ['White', 'Ocean Blue', 'Grey', 'Black', 'Clay']],
+      ['Frost', ['Grey', 'Ocean Blue', 'White', 'Black', 'Bone White']],
+    ],
+    tiger: [
+      ['Jungle', ['Oak', 'Olive Green', plus('Coffee Brown'), 'Black', 'Clay']],
+      ['Desert', ['Oak', 'Clay', plus('Coffee Brown'), 'Black', 'Bone White']],
+      ['Glacier', ['White', 'Ocean Blue', 'Grey', 'Black', 'Clay']],
+      ['Frost', ['Grey', 'Ocean Blue', 'White', 'Black', 'Bone White']],
+    ],
+    splinter: [
+      ['Field', ['Oak', 'Olive Green', plus('Coffee Brown'), 'Black', 'Clay']],
+      ['Stone', ['Bone White', 'Clay', 'Grey', 'Black', 'Oak']],
+      ['Glacier', ['White', 'Ocean Blue', 'Grey', 'Black', 'Clay']],
+      ['Frost', ['Grey', 'Ocean Blue', 'White', 'Black', 'Bone White']],
+    ],
+    spots: [
+      ['Summer', ['Oak', 'Olive Green', plus('Coffee Brown'), 'Black', 'Clay']],
+      ['Autumn', ['Bone White', 'Clay', plus('Coffee Brown'), plus('Roasted Chestnut'), 'Oak']],
+      ['Glacier', ['White', 'Ocean Blue', 'Grey', 'Black', 'Clay']],
+      ['Frost', ['Grey', 'Ocean Blue', 'White', 'Black', 'Bone White']],
+    ],
+    brushstroke: [
+      ['Field', ['Oak', 'Olive Green', plus('Coffee Brown'), 'Black', 'Clay']],
+      ['Stone', ['Bone White', 'Clay', 'Grey', 'Black', 'Oak']],
+      ['Glacier', ['White', 'Ocean Blue', 'Grey', 'Black', 'Clay']],
+      ['Frost', ['Grey', 'Ocean Blue', 'White', 'Black', 'Bone White']],
+    ],
+    pebble: [
+      ['Arid stone', ['Oak', 'Clay', plus('Coffee Brown'), plus('Roasted Chestnut'), 'Bone White']],
+      ['Foliage', ['Oak', 'Olive Green', plus('Coffee Brown'), 'Black', 'Clay']],
+      ['Grey stone', ['Bone White', 'Clay', 'Grey', 'Black', 'White']],
+      ['Pale', ['White', 'Bone White', 'Oak', 'Clay', 'Grey']],
+      ['Glacier', ['White', 'Ocean Blue', 'Grey', 'Black', 'Clay']],
+      ['Frost', ['Grey', 'Ocean Blue', 'White', 'Black', 'Bone White']],
+    ],
+    'pebble-bold': [
+      ['Bold earth', ['Oak', plus('Coffee Brown'), 'Olive Green', 'Black', 'Bone White']],
+      ['Arid stone', ['Oak', 'Clay', plus('Coffee Brown'), plus('Roasted Chestnut'), 'Bone White']],
+      ['Foliage', ['Oak', 'Olive Green', plus('Coffee Brown'), 'Black', 'Clay']],
+      ['Grey stone', ['Bone White', 'Clay', 'Grey', 'Black', 'White']],
+      ['Pale', ['White', 'Bone White', 'Oak', 'Clay', 'Grey']],
+      ['Glacier', ['White', 'Ocean Blue', 'Grey', 'Black', 'Clay']],
+      ['Frost', ['Grey', 'Ocean Blue', 'White', 'Black', 'Bone White']],
+    ],
+  },
 };
 
 // How "Palettes from" names a line whose combos also take another line's colours (kept short to
 // fit the list).
-export const SOURCE_LABELS = { 'bambu-pla-wood': 'Bambu Lab PLA Wood + Matte' };
+export const SOURCE_LABELS = { 'bambu-pla-wood': 'Bambu Lab PLA Wood + Matte', 'sunlu-pla-matte': 'SUNLU PLA Matte + PLA+' };
 
 // The order in which "Add a colour" offers more colours for a line's palettes: earth tones and
 // greys that suit camouflage, most useful first, written like combo names. Colours too close to one
@@ -343,6 +444,8 @@ export const EXTRA_ORDER = {
     matte('Dark Green'), matte('Charcoal'), matte('Bone White'), matte('Nardo Gray'), matte('Ash Gray')],
   'polymaker-panchroma-matte': ['Muted Green', 'Army Beige', 'Earth Brown', 'Pastel Peanut', 'Wood Brown', 'Army Brown',
     'Army Dark Green', 'Muted White', 'Fossil Grey', 'Ash Grey', 'Charcoal Black', 'Army Light Green', 'Forest Green'],
+  'sunlu-pla-matte': ['Bone White', 'Oak', 'Clay', 'Olive Green', plus('Coffee Brown'), 'Grey', 'Black', plus('Roasted Chestnut'),
+    'White', 'Ocean Blue', 'Green'],
 };
 
 /**

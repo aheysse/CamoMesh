@@ -2,6 +2,15 @@
 
 All notable changes to CamoMesh are recorded here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.17.0 (2026-12-15)
+
+- **SUNLU palette cards**: *Palettes from* has a new entry, *SUNLU PLA Matte + PLA+*, with 4 to 7
+  cards for each pattern: earth tones (Desert, Bone base, Foliage, Arid stone and so on), stone and
+  grey cards, and two cold ones, Glacier (white base) and Frost (grey base). SUNLU PLA Matte has no
+  dark brown, so cards that need one take Coffee Brown or Roasted Chestnut from SUNLU PLA+, which is
+  glossy; its Klein Blue is too bright for camouflage and is not used. *Add a colour* offers SUNLU's
+  earth tones and greys first.
+
 ## 1.16.1 (2026-12-15)
 
 - **Straight edges on the plate side too**: for Digital, Urban blocks, Splinter, Pebble and Pebble
