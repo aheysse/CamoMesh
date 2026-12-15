@@ -212,8 +212,10 @@ nibbles. When paint is written into an existing project, the project's own flavo
 is used.
 
 - **Smooth borders** (plate side, on by default): the borders between the colours of the cleaned
-  grid are traced, smoothed (corners kept for the straight-edged patterns) and cut into the plate
-  faces with a constrained Delaunay triangulation of each face. Every new triangle is a single leaf.
+  grid are traced, smoothed and cut into the plate faces with a constrained Delaunay triangulation of
+  each face. For the straight-edged patterns each border point is moved instead onto the pattern's
+  own edge (found by halving between the two grid cells), and corners the grid cut off are put back,
+  so straight edges stay straight. Every new triangle is a single leaf.
   Faces that share an edge with the plate are split where a border meets that edge, so the mesh stays
   closed, and points closer than 0.0001 mm to a corner or edge snap onto it, so no hair-thin slivers
   are made. The shape is unchanged; only the triangulation of those faces is.

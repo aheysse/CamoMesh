@@ -74,8 +74,10 @@ export async function paintJob(mesh, settings, { quality = 'export', display = f
     }, step(0, 0.5));
     if (quality === 'export' ? s.recut !== false : s.recutPreview === true) {
       // smooth borders: cut the plate faces along the outlines of the colours (straight-edged
-      // patterns keep their corners: no smoothing, only the grid's steps are straightened)
-      const border = borderChains(raster, labeler.crisp ? { smooth: 0, tol: 0.75 * raster.h } : {});
+      // patterns keep their corners: no smoothing, and the border points move onto the pattern's own
+      // edges, so straight edges stay straight)
+      const border = borderChains(raster, labeler.crisp
+        ? { smooth: 0, tol: 0.75 * raster.h, exact: (x, y) => labeler.label(x, y, raster.z0, 0, 0, -1) } : {});
       const cut = recutPlate(mesh, select, border, raster.lookup);
       if (cut) out = cutPaint(cut, slots, display);
     }

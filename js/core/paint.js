@@ -150,7 +150,7 @@ export async function plateRaster(mesh, select, labeler, colorCount, opts, tick)
       lab = next;
     }
   }
-  const raster = { x0, y0, h, W, H, data: lab };
+  const raster = { x0, y0, h, W, H, data: lab, z0 };
   raster.lookup = rasterLookup(raster);
   return raster;
 }

@@ -1,6 +1,6 @@
 {
   "name": "camomesh",
-  "version": "1.16.0",
+  "version": "1.16.1",
   "private": true,
   "description": "Paint camouflage patterns onto 3D-print models, entirely in the browser.",
   "type": "module",

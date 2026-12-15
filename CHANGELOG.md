@@ -2,6 +2,15 @@
 
 All notable changes to CamoMesh are recorded here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.16.1 (2026-12-15)
+
+- **Straight edges on the plate side too**: for Digital, Urban blocks, Splinter, Pebble and Pebble
+  bold, the plate side's borders were the colour grid's steps straightened to within ¾ of a grid
+  step, so in the preview (where the grid is coarser) blocks came out as slanted shapes and
+  Splinter's dashes as kinked shards. Each border point now moves onto the pattern's own edge, found
+  by halving between the two grid cells, and corners the grid cut off are put back, so straight
+  edges stay straight and corners sharp. The other patterns are cut exactly as before.
+
 ## 1.16.0 (2026-12-15)
 
 - **Smooth borders for the straight-edged patterns on whole models**: Digital woodland and desert,

@@ -19,7 +19,7 @@
  * of the line are dropped, and a chain that would then cross another one keeps its unsmoothed
  * outline (through crack midpoints), which never does.
  */
-export function borderChains(raster, { smooth = 4, tol = 0.02 } = {}) {
+export function borderChains(raster, { smooth = 4, tol = 0.02, exact = null } = {}) {
   const { x0, y0, h, W, H, data } = raster;
   const CW = W + 1;
   // vertical crack (i, j): between pixels (i-1, j) and (i, j), from corner (i, j) to (i, j+1)
@@ -54,18 +54,43 @@ export function borderChains(raster, { smooth = 4, tol = 0.02 } = {}) {
   const seen = (kind, idx) => (kind === 0 ? vSeen[idx] : hSeen[idx]);
   const mark = (kind, idx) => { if (kind === 0) vSeen[idx] = 1; else hSeen[idx] = 1; };
 
-  const raw = [];                          // { pts, ends: [corner key, corner key] | null, left, right }
+  // exact (straight-edged patterns): a crack's point moved onto the pattern's own border between the
+  // two pixels' centres, found by halving with exact(x, y) (the pattern's colour there); where the
+  // clean-up changed either pixel, the crack's midpoint stays
+  const onBorder = (kind, idx) => {
+    let ax, ay, bx, by, a, b;
+    if (kind === 0) {
+      const i = idx % CW, j = Math.floor(idx / CW);
+      a = data[j * W + i - 1]; b = data[j * W + i];
+      ax = x0 + (i - 0.5) * h; bx = x0 + (i + 0.5) * h; ay = by = y0 + (j + 0.5) * h;
+    } else {
+      const i = idx % W, j = Math.floor(idx / W);
+      a = data[(j - 1) * W + i]; b = data[j * W + i];
+      ax = bx = x0 + (i + 0.5) * h; ay = y0 + (j - 0.5) * h; by = y0 + (j + 0.5) * h;
+    }
+    if (exact(ax, ay) !== a || exact(bx, by) !== b) return mid(kind, idx);
+    let t0 = 0, t1 = 1;
+    for (let it = 0; it < 14; it++) {
+      const tm = 0.5 * (t0 + t1);
+      if (exact(ax + tm * (bx - ax), ay + tm * (by - ay)) === a) t0 = tm; else t1 = tm;
+    }
+    const t = 0.5 * (t0 + t1);
+    return [ax + t * (bx - ax), ay + t * (by - ay)];
+  };
+
+  const raw = [];                          // { pts, fine, ends: [corner key, corner key] | null, left, right }
   const buf = [];
   const trace = (i, j, kind, idx, i2, j2, loop) => {
     const [left, right] = sides(i, j, i2, j2);
-    const pts = [];
+    const pts = [], fine = exact ? [] : null;
     let k = kind, x = idx, ni = i2, nj = j2;
     for (;;) {
       mark(k, x);
       pts.push(mid(k, x));
-      if (loop && ni === i && nj === j) { raw.push({ pts, ends: null, left, right }); return; }
+      if (fine) fine.push(onBorder(k, x));
+      if (loop && ni === i && nj === j) { raw.push({ pts, fine, ends: null, left, right }); return; }
       const deg = around(ni, nj, buf);
-      if (!loop && deg !== 2) { raw.push({ pts, ends: [j * CW + i, nj * CW + ni], left, right }); return; }
+      if (!loop && deg !== 2) { raw.push({ pts, fine, ends: [j * CW + i, nj * CW + ni], left, right }); return; }
       const q = buf[0] === k && buf[1] === x ? 4 : 0;    // the other crack at this corner
       k = buf[q]; x = buf[q + 1];
       const ti = buf[q + 2], tj = buf[q + 3];
@@ -98,9 +123,14 @@ export function borderChains(raster, { smooth = 4, tol = 0.02 } = {}) {
   for (let pass = 0; pass < 10; pass++) {
     xs.length = nc; ys.length = nc;
     chains = raw.map((r, n) => {
-      let pts = r.ends ? [[xs[cornerId.get(r.ends[0])], ys[cornerId.get(r.ends[0])]], ...r.pts, [xs[cornerId.get(r.ends[1])], ys[cornerId.get(r.ends[1])]]] : r.pts;
-      if (!rough[n]) pts = smoothLine(pts, !r.ends, smooth);
-      pts = simplify(pts, !r.ends, rough[n] ? 1e-9 : tol);
+      // exact: the points on the pattern's border, kept straight to 0.02 mm and with the corners the
+      // grid cut off put back (a chain that crosses another goes back to the cracks' midpoints)
+      const onLine = r.fine && !rough[n];
+      const mids = onLine ? r.fine : r.pts;
+      let pts = r.ends ? [[xs[cornerId.get(r.ends[0])], ys[cornerId.get(r.ends[0])]], ...mids, [xs[cornerId.get(r.ends[1])], ys[cornerId.get(r.ends[1])]]] : mids;
+      if (!rough[n] && !onLine) pts = smoothLine(pts, !r.ends, smooth);
+      pts = simplify(pts, !r.ends, rough[n] ? 1e-9 : onLine ? Math.min(0.02, 0.1 * h) : tol);
+      if (onLine) pts = sharpen(pts, !r.ends, h);
       const ids = [];
       const inner = r.ends ? pts.slice(1, -1) : pts;
       if (r.ends) ids.push(cornerId.get(r.ends[0]));
@@ -131,6 +161,33 @@ function smoothLine(pts, closed, passes) {
     p = q;
   }
   return p;
+}
+
+/**
+ * Corners a grid cut off: a short segment (up to 1.5 grid steps) between two longer ones (2 steps or
+ * more) that turn by 20 degrees or more is replaced by the point where the longer ones' lines meet,
+ * if that is within 1.5 steps of it. The ends of an open chain stay. A loop keeps at least four points.
+ */
+function sharpen(pts, closed, h) {
+  const n = pts.length;
+  if (n < 4) return pts;
+  const out = pts.map((q) => [q[0], q[1]]), drop = new Uint8Array(n);
+  for (let k = closed ? 0 : 1; closed ? k < n : k + 2 < n; k++) {
+    const i0 = (k - 1 + n) % n, i1 = k, i2 = (k + 1) % n, i3 = (k + 2) % n;
+    if (drop[i0] || drop[i1] || drop[i2] || drop[i3]) continue;
+    const A = out[i0], B = out[i1], C = out[i2], D = out[i3];
+    const l1 = Math.hypot(B[0] - A[0], B[1] - A[1]), l2 = Math.hypot(D[0] - C[0], D[1] - C[1]);
+    if (Math.hypot(C[0] - B[0], C[1] - B[1]) > 1.5 * h || l1 < 2 * h || l2 < 2 * h) continue;
+    const ux = (B[0] - A[0]) / l1, uy = (B[1] - A[1]) / l1, vx = (D[0] - C[0]) / l2, vy = (D[1] - C[1]) / l2;
+    const cr = ux * vy - uy * vx;
+    if (Math.abs(cr) < 0.34) continue;
+    const t = ((C[0] - A[0]) * vy - (C[1] - A[1]) * vx) / cr;
+    const X = [A[0] + t * ux, A[1] + t * uy];
+    if (Math.hypot(X[0] - 0.5 * (B[0] + C[0]), X[1] - 0.5 * (B[1] + C[1])) > 1.5 * h) continue;
+    out[i1] = X; drop[i2] = 1;
+  }
+  const kept = out.filter((_, k) => !drop[k]);
+  return closed && kept.length < 4 ? pts : kept;
 }
 
 /** Douglas–Peucker. A loop keeps at least four points. */
