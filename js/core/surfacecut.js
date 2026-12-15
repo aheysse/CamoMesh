@@ -7,7 +7,9 @@
 // that uses it, so the mesh stays closed). Then each face is cut where a layer's field crosses zero
 // along its edges (the crossing is found on the field itself, not only by interpolation), one layer
 // after another, and each piece gets one colour. The shape is unchanged: every new corner lies on an
-// old edge or face.
+// old edge or face. Straight-edged patterns have fields that jump at their edges rather than pass
+// through zero; with `exact`, each crossing is found by halving the edge on which side of the edge
+// the layer lies, so the cut follows the jump wherever it is.
 
 // mm: a crossing this close to a corner moves onto the corner, and no crossing is made closer to one
 // (far below what a printer resolves, and it keeps hair-thin slivers out of the mesh)
@@ -16,11 +18,13 @@ const SNAP = 5e-3;
 /**
  * mesh: { positions, indices }; labeler: from makeLabeler (with values() and stack).
  * opts: coarse: longest edge anywhere (mm); fine: longest edge where the colours change (mm);
- * maxTriangles: give up beyond this many; tick(f): progress, may throw to cancel.
+ * exact: find crossings by halving (for fields that jump), and give patches of one colour smaller
+ * than speck (mm²) the colour round them; maxTriangles: give up beyond this many;
+ * tick(f): progress, may throw to cancel.
  * Returns { positions, indices, parent, label, added } like recutPlate (triangles in the order of
  * the triangles they were cut from), or null.
  */
-export async function cutSurface(mesh, labeler, { coarse = 2, fine = 0.8, maxTriangles = 4e6, tick = null } = {}) {
+export async function cutSurface(mesh, labeler, { coarse = 2, fine = 0.8, exact = false, speck = 0, maxTriangles = 4e6, tick = null } = {}) {
   const P0 = mesh.positions, I0 = mesh.indices, nV0 = P0.length / 3, nT0 = I0.length / 3;
   const K = labeler.stack.labels.length;
   const LAB = labeler.stack.labels, BASE = labeler.stack.base;
@@ -86,6 +90,16 @@ export async function cutSurface(mesh, labeler, { coarse = 2, fine = 0.8, maxTri
   };
   const kill = (t) => { if (tracking) dropEdges(t); alive[t] = 0; };
   const len2 = (a, b) => (X[3 * a] - X[3 * b]) ** 2 + (X[3 * a + 1] - X[3 * b + 1]) ** 2 + (X[3 * a + 2] - X[3 * b + 2]) ** 2;
+  // a face's unit normal, into out
+  const faceNormal = (t, out) => {
+    const a = T[3 * t], b = T[3 * t + 1], c = T[3 * t + 2];
+    const ux = X[3 * b] - X[3 * a], uy = X[3 * b + 1] - X[3 * a + 1], uz = X[3 * b + 2] - X[3 * a + 2];
+    const vx = X[3 * c] - X[3 * a], vy = X[3 * c + 1] - X[3 * a + 1], vz = X[3 * c + 2] - X[3 * a + 2];
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = Math.hypot(nx, ny, nz) || 1;
+    out[0] = nx / l; out[1] = ny / l; out[2] = nz / l;
+    return out;
+  };
+  const fn = [0, 0, 0];
 
   // ---- 1. split finer: every face down to `coarse`, faces where the colour changes down to `fine`
   const mid = new Map();
@@ -95,8 +109,15 @@ export async function cutSurface(mesh, labeler, { coarse = 2, fine = 0.8, maxTri
     if (!list) return [];
     let m = mid.get(key);
     if (m === undefined) {
-      m = newVertex((X[3 * a] + X[3 * b]) / 2, (X[3 * a + 1] + X[3 * b + 1]) / 2, (X[3 * a + 2] + X[3 * b + 2]) / 2,
-        N[3 * a] + N[3 * b], N[3 * a + 1] + N[3 * b + 1], N[3 * a + 2] + N[3 * b + 2]);
+      let nx = N[3 * a] + N[3 * b], ny = N[3 * a + 1] + N[3 * b + 1], nz = N[3 * a + 2] + N[3 * b + 2];
+      if (exact) {
+        // the normal of the faces the edge lies in, so that a point inside a flat face gets the face's
+        // own (straight-edged patterns may follow the normal, as Splinter's dashes do on walls)
+        let sx = 0, sy = 0, sz = 0;
+        for (const t of list) { faceNormal(t, fn); sx += fn[0]; sy += fn[1]; sz += fn[2]; }
+        if (Math.hypot(sx, sy, sz) > 1e-6) { nx = sx; ny = sy; nz = sz; }
+      }
+      m = newVertex((X[3 * a] + X[3 * b]) / 2, (X[3 * a + 1] + X[3 * b + 1]) / 2, (X[3 * a + 2] + X[3 * b + 2]) / 2, nx, ny, nz);
       mid.set(key, m);
     }
     const made = [];
@@ -175,17 +196,40 @@ export async function cutSurface(mesh, labeler, { coarse = 2, fine = 0.8, maxTri
     const side = sides[k] = [];
     const crossings = new Map();                 // edge -> the vertex where this layer crosses it
     const g = (v) => valuesOf(v)[k];
+    const vals = new Float64Array(K);
+    // the layer values at s along edge lo-hi, with the normal interpolated (or a face's, nf)
+    const at = (lo, hi, s, out, nf = null) => labeler.values(X[3 * lo] + s * (X[3 * hi] - X[3 * lo]), X[3 * lo + 1] + s * (X[3 * hi + 1] - X[3 * lo + 1]),
+      X[3 * lo + 2] + s * (X[3 * hi + 2] - X[3 * lo + 2]), nf ? nf[0] : N[3 * lo] + s * (N[3 * hi] - N[3 * lo]),
+      nf ? nf[1] : N[3 * lo + 1] + s * (N[3 * hi + 1] - N[3 * lo + 1]), nf ? nf[2] : N[3 * lo + 2] + s * (N[3 * hi + 2] - N[3 * lo + 2]), out);
+    // exact: where along lo-hi (lo < hi) the layer changes side, by halving until within 1e-5 mm,
+    // with the normal of the face nf the edge was first met in
+    const halved = new Map();
+    const halve = (lo, hi, nf) => {
+      const key = edgeKey(lo, hi);
+      let t = halved.get(key);
+      if (t !== undefined) return t;
+      const pos = g(lo) > 0;
+      let t0 = 0, t1 = 1;
+      for (let it = 0, n = Math.max(8, Math.ceil(Math.log2(Math.sqrt(len2(lo, hi)) / 1e-5))); it < n; it++) {
+        const tm = 0.5 * (t0 + t1);
+        if ((at(lo, hi, tm, vals, nf)[k] > 0) === pos) t0 = tm; else t1 = tm;
+      }
+      t = 0.5 * (t0 + t1);
+      halved.set(key, t);
+      return t;
+    };
     const faces = [];
     for (let t = 0; t < alive.length; t++) if (alive[t]) faces.push(t);
     // a corner the zero line passes within SNAP of counts as on the line (in every face that uses it)
     for (let changed = true; changed;) {
       changed = false;
       for (const t of faces) {
+        if (exact) faceNormal(t, fn);
         for (let e = 0; e < 3; e++) {
           const u = T[3 * t + e], v = T[3 * t + (e + 1) % 3];
           const gu = g(u), gv = g(v);
           if (!((gu > 0 && gv < 0) || (gu < 0 && gv > 0))) continue;
-          const tt = gu / (gu - gv), l = Math.sqrt(len2(u, v));
+          const tt = exact ? (u < v ? halve(u, v, fn) : 1 - halve(v, u, fn)) : gu / (gu - gv), l = Math.sqrt(len2(u, v));
           if (tt * l < SNAP) { V[u][k] = 0; changed = true; } else if ((1 - tt) * l < SNAP) { V[v][k] = 0; changed = true; }
         }
       }
@@ -196,24 +240,24 @@ export async function cutSurface(mesh, labeler, { coarse = 2, fine = 0.8, maxTri
       let w = crossings.get(key);
       if (w !== undefined) return w;
       const lo = Math.min(u, v), hi = Math.max(u, v);
-      let t0 = 0, t1 = 1, g0 = g(lo), g1 = g(hi);
-      let tt = g0 / (g0 - g1);
-      const vals = new Float64Array(K);
-      const at = (s, out) => labeler.values(X[3 * lo] + s * (X[3 * hi] - X[3 * lo]), X[3 * lo + 1] + s * (X[3 * hi + 1] - X[3 * lo + 1]),
-        X[3 * lo + 2] + s * (X[3 * hi + 2] - X[3 * lo + 2]), N[3 * lo] + s * (N[3 * hi] - N[3 * lo]), N[3 * lo + 1] + s * (N[3 * hi + 1] - N[3 * lo + 1]),
-        N[3 * lo + 2] + s * (N[3 * hi + 2] - N[3 * lo + 2]), out);
-      for (let it = 0; it < 3; it++) {
-        const gm = at(tt, vals)[k];
-        if (gm === 0 || !Number.isFinite(gm)) break;
-        if ((gm > 0) === (g0 > 0)) { t0 = tt; g0 = gm; } else { t1 = tt; g1 = gm; }
-        tt = t0 + (t1 - t0) * (g0 / (g0 - g1));          // false position
+      let tt;
+      if (exact) tt = halve(lo, hi, fn);
+      else {
+        let t0 = 0, t1 = 1, g0 = g(lo), g1 = g(hi);
+        tt = g0 / (g0 - g1);
+        for (let it = 0; it < 3; it++) {
+          const gm = at(lo, hi, tt, vals)[k];
+          if (gm === 0 || !Number.isFinite(gm)) break;
+          if ((gm > 0) === (g0 > 0)) { t0 = tt; g0 = gm; } else { t1 = tt; g1 = gm; }
+          tt = t0 + (t1 - t0) * (g0 / (g0 - g1));        // false position
+        }
       }
       const l = Math.sqrt(len2(lo, hi));
       tt = Math.min(1 - SNAP / l, Math.max(SNAP / l, tt));
       w = newVertex(X[3 * lo] + tt * (X[3 * hi] - X[3 * lo]), X[3 * lo + 1] + tt * (X[3 * hi + 1] - X[3 * lo + 1]),
-        X[3 * lo + 2] + tt * (X[3 * hi + 2] - X[3 * lo + 2]), N[3 * lo] + tt * (N[3 * hi] - N[3 * lo]),
-        N[3 * lo + 1] + tt * (N[3 * hi + 1] - N[3 * lo + 1]), N[3 * lo + 2] + tt * (N[3 * hi + 2] - N[3 * lo + 2]));
-      const own = Float64Array.from(at(tt, vals));
+        X[3 * lo + 2] + tt * (X[3 * hi + 2] - X[3 * lo + 2]), exact ? fn[0] : N[3 * lo] + tt * (N[3 * hi] - N[3 * lo]),
+        exact ? fn[1] : N[3 * lo + 1] + tt * (N[3 * hi + 1] - N[3 * lo + 1]), exact ? fn[2] : N[3 * lo + 2] + tt * (N[3 * hi + 2] - N[3 * lo + 2]));
+      const own = Float64Array.from(at(lo, hi, tt, vals, exact ? fn : null));
       own[k] = 0;                                         // on this layer's line, by construction
       V[w] = own;
       crossings.set(key, w);
@@ -222,6 +266,7 @@ export async function cutSurface(mesh, labeler, { coarse = 2, fine = 0.8, maxTri
     const inherit = (from, to) => { for (let j = 0; j < k; j++) sides[j][to] = sides[j][from]; };
     for (const t of faces) {
       const a = T[3 * t], b = T[3 * t + 1], c = T[3 * t + 2];
+      if (exact) faceNormal(t, fn);                       // the normal the crossings of this face use
       const s = [Math.sign(g(a)), Math.sign(g(b)), Math.sign(g(c))];
       const pos = s.includes(1), neg = s.includes(-1);
       if (!(pos && neg)) {
@@ -229,7 +274,7 @@ export async function cutSurface(mesh, labeler, { coarse = 2, fine = 0.8, maxTri
         else if (neg) side[t] = -1;
         else {                                            // all three on the line: look at the middle
           const cx = (X[3 * a] + X[3 * b] + X[3 * c]) / 3, cy = (X[3 * a + 1] + X[3 * b + 1] + X[3 * c + 1]) / 3, cz = (X[3 * a + 2] + X[3 * b + 2] + X[3 * c + 2]) / 3;
-          side[t] = labeler.values(cx, cy, cz, N[3 * a], N[3 * a + 1], N[3 * a + 2], sample)[k] > 0 ? 1 : -1;
+          side[t] = (exact ? labeler.values(cx, cy, cz, fn[0], fn[1], fn[2], sample) : labeler.values(cx, cy, cz, N[3 * a], N[3 * a + 1], N[3 * a + 2], sample))[k] > 0 ? 1 : -1;
         }
         continue;
       }
@@ -270,5 +315,40 @@ export async function cutSurface(mesh, labeler, { coarse = 2, fine = 0.8, maxTri
     for (let k = 0; k < K; k++) if (sides[k][t] > 0) lab = LAB[k];
     label[i] = lab;
   });
+  if (exact && speck > 0) {
+    // a patch of one colour smaller than `speck` (mm²) is a feature thinner than the faces, caught
+    // only where it crosses their corners, far below what prints: it takes the colour of the faces
+    // round it (the one it shares most edges with)
+    const nbr = new Map();
+    const ek = (i, e) => edgeKey(indices[3 * i + e], indices[3 * i + (e + 1) % 3]);
+    for (let i = 0; i < n; i++) for (let e = 0; e < 3; e++) { const key = ek(i, e), l = nbr.get(key); if (l) l.push(i); else nbr.set(key, [i]); }
+    const area = (i) => {
+      const a = 3 * indices[3 * i], b = 3 * indices[3 * i + 1], c = 3 * indices[3 * i + 2];
+      const ux = X[b] - X[a], uy = X[b + 1] - X[a + 1], uz = X[b + 2] - X[a + 2], vx = X[c] - X[a], vy = X[c + 1] - X[a + 1], vz = X[c + 2] - X[a + 2];
+      return 0.5 * Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx);
+    };
+    const was = label.slice(), seen = new Uint8Array(n);
+    for (let i0 = 0; i0 < n; i0++) {
+      if (seen[i0]) continue;
+      const patch = [i0], round = new Map();
+      seen[i0] = 1;
+      let a = 0;
+      for (let q = 0; q < patch.length; q++) {
+        const i = patch[q];
+        a += area(i);
+        for (let e = 0; e < 3; e++) {
+          for (const j of nbr.get(ek(i, e))) {
+            if (j === i) continue;
+            if (was[j] !== was[i0]) round.set(was[j], (round.get(was[j]) || 0) + 1);
+            else if (!seen[j]) { seen[j] = 1; patch.push(j); }
+          }
+        }
+      }
+      if (a < speck && round.size) {
+        const to = [...round].sort((p, q) => q[1] - p[1] || p[0] - q[0])[0][0];
+        for (const i of patch) label[i] = to;
+      }
+    }
+  }
   return { positions: Float64Array.from(X), indices, parent: par, label, added: X.length / 3 - nV0 };
 }

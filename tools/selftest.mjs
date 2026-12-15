@@ -199,6 +199,11 @@ for (const [name, mesh, pattern, extra, mode] of [
   ['recut_whole_sphere_woodland', parseSTL(writeSTL(SAMPLES.find((x) => x.id === 'sphere').make())), 'woodland', true, 'whole'],
   ['recut_whole_rock_spots', parseSTL(writeSTL(SAMPLES.find((x) => x.id === 'rock').make())), 'spots', false, 'whole'],
   ['recut_whole_torus_rockchip', parseSTL(writeSTL(SAMPLES.find((x) => x.id === 'torus').make())), 'rockchip', false, 'whole'],
+  // straight-edged patterns: their fields jump at the edges, so the crossings are found by halving
+  ['recut_whole_box_urban', boxMesh(60, 40, 8), 'urban', false, 'whole'],
+  ['recut_whole_cyl_splinter', cylinderMesh(18, 24, 48), 'splinter', false, 'whole'],
+  ['recut_whole_sphere_pebble_bold', parseSTL(writeSTL(SAMPLES.find((x) => x.id === 'sphere').make())), 'pebble-bold', true, 'whole'],
+  ['recut_whole_torus_digital', parseSTL(writeSTL(SAMPLES.find((x) => x.id === 'torus').make())), 'digital', false, 'whole'],
 ]) {
   const pat = PATTERNS.find((p) => p.id === pattern);
   const whole = mode === 'whole';

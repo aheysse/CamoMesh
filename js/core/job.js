@@ -90,11 +90,14 @@ export async function paintJob(mesh, settings, { quality = 'export', display = f
       });
     }
   } else {
-    if ((quality === 'export' ? s.recut !== false : s.recutPreview === true) && !labeler.crisp) {
+    if (quality === 'export' ? s.recut !== false : s.recutPreview === true) {
       // smooth borders on a whole model: split the faces finer where the colours change and cut them
-      // where each layer's field crosses zero (straight-edged patterns have no field to follow)
-      const fine = Math.min(2, Math.max(0.4, 2 * res));
-      const cut = await cutSurface(mesh, labeler, { coarse: Math.max(2, 2.5 * fine), fine, tick: step(0, 1) });
+      // where each layer's field crosses zero. Straight-edged patterns jump at their edges: their
+      // crossings are found exactly, their faces go finer so that corners stay sharp, and specks far
+      // smaller than the smallest feature are dropped.
+      const fine = labeler.crisp ? Math.min(1, Math.max(0.25, res)) : Math.min(2, Math.max(0.4, 2 * res));
+      const cut = await cutSurface(mesh, labeler, { coarse: Math.max(2, 2.5 * fine), fine, exact: labeler.crisp,
+        speck: (0.5 * Math.max(0.2, s.minFeature)) ** 2, tick: step(0, 1) });
       if (cut) out = cutPaint(cut, slots, display);
     }
     if (!out && pool) {

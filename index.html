@@ -18,7 +18,7 @@
     <a class="brand" href="./">
       <img src="assets/icon.svg" alt="" width="30" height="30">
       <span class="brand-name">CamoMesh</span>
-      <span class="brand-ver" id="version">v1.15.0</span>
+      <span class="brand-ver" id="version">v1.16.0</span>
     </a>
     <span class="tagline">Camouflage paint for multi-colour 3D prints</span>
     <nav class="actions" aria-label="Page actions">
@@ -165,7 +165,6 @@
           <span class="lab"><label class="check"><input type="checkbox" id="opt-recut" checked> Smooth borders (cuts the faces)</label><button type="button" class="info" data-info="recut" aria-label="About smooth borders" aria-expanded="false" data-tip="Cuts the painted faces into new triangles along the colour borders, so the borders are smooth in the slicer and slice to simpler, faster paths. The model’s shape doesn’t change, but it gets more triangles. Off keeps the model’s triangles exactly as they were.">i</button></span>
           <span class="lab"><label class="check"><input type="checkbox" id="opt-recut-preview"> Smooth borders in the preview</label><button type="button" class="info" data-info="recutPreview" aria-label="About smooth borders in the preview" aria-expanded="false" data-tip="Shows the cut borders in the 3D view too; slower on big models. Turn on Wireframe below the view to see the triangles.">i</button></span>
         </div>
-        <p class="note" id="recut-note" hidden></p>
         <div class="segrow" id="target-row" hidden>
           <div class="seg" role="radiogroup" aria-label="What to download">
             <label><input type="radio" name="target" value="project" checked><span>Paint into this project</span></label>
@@ -214,7 +213,7 @@
     <ul>
       <li><i>Smallest feature</i> removes specks and slivers thinner than about that width, which print badly. Keep it at 3 line widths or more (1.2 mm for a 0.4 mm nozzle).</li>
       <li><i>Paint detail</i> is how finely the colour borders follow the pattern. 0.3 mm is finer than a 0.4 mm nozzle can print.</li>
-      <li><i>Smooth borders</i> cuts the painted faces into new triangles along the colour borders, so they are smooth curves in the slicer instead of fine steps. The model's shape stays the same; only its triangles change. On a whole model the faces are split finer where the colours change, so the file gets bigger; the straight-edged patterns (Digital, Urban blocks, Splinter, Pebble) are painted without cutting there. Turn it off to keep the model's triangles exactly as they were. <i>Smooth borders in the preview</i> shows the cut in the 3D view too; with <i>Wireframe</i> on you see the triangles.</li>
+      <li><i>Smooth borders</i> cuts the painted faces into new triangles along the colour borders, so they are smooth curves in the slicer instead of fine steps. The model's shape stays the same; only its triangles change. On a whole model the faces are split finer where the colours change, so the file gets bigger, most of all with the straight-edged patterns (Digital, Urban blocks, Splinter, Pebble), whose corners need the finest faces. Turn it off to keep the model's triangles exactly as they were. <i>Smooth borders in the preview</i> shows the cut in the 3D view too; with <i>Wireframe</i> on you see the triangles.</li>
       <li>The <b>reset buttons</b> next to the size and layout settings put one setting back to its default.</li>
       <li><b>Projects:</b> painting into a Bambu Studio or OrcaSlicer project sets the camo colours on its filaments. A filament that only this object uses is recoloured; one that other objects use is left alone, and that colour gets a new filament, copied from one of the same material where the project has one.</li>
       <li><i>Layout</i> picks a different arrangement of the same pattern; the dice gives a random one.</li>

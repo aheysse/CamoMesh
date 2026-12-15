@@ -2,6 +2,17 @@
 
 All notable changes to CamoMesh are recorded here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.16.0 (2026-12-15)
+
+- **Smooth borders for the straight-edged patterns on whole models**: Digital woodland and desert,
+  Urban blocks, Splinter, Pebble and Pebble bold were painted without cutting on a whole model, so
+  their borders were saw-toothed steps of paint triangles. They are now cut too, with straight edges
+  and sharp corners. Their fields jump at the edges, so each crossing is found by halving the edge;
+  the faces go down to the paint detail where the colour changes (the file gets bigger than with the
+  other patterns); and specks of one colour far thinner than the smallest feature, where a stone or
+  block is squeezed to a sliver, take the colour round them. The other patterns are cut exactly as
+  before.
+
 ## 1.15.0 (2026-12-15)
 
 - **SUNLU colours**: SUNLU PLA Matte (16 colours), PLA+ (20), PLA+ 2.0 (28) and PETG (20), with the

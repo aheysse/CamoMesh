@@ -110,8 +110,8 @@ Pebble in other palettes:
 - **Smooth borders:** the painted faces are cut into new triangles along the colour borders, each
   painted one colour, so the borders are curves in the slicer instead of fine steps. The model's
   shape is unchanged. On the plate side the borders come from the cleaned colour grid; on a whole
-  model the faces are split finer where the colours change and cut where each colour layer begins
-  (the straight-edged patterns are painted without cutting there). It also slices better: Bambu
+  model the faces are split finer where the colours change and cut where each colour layer begins,
+  the straight-edged patterns with sharp corners. It also slices better: Bambu
   Studio's estimate for a test lid fell from 3 h 43 min to 3 h 03 min, with half the G-code, because
   the slicer no longer follows thousands of tiny steps. A setting turns it off; another shows it in
   the preview, where *Wireframe* shows the triangles.
@@ -222,7 +222,11 @@ is used.
   stays closed and no slivers form) down to about 2 mm everywhere and to twice the *paint detail*
   where the colour changes. Then each face is cut where a layer's field crosses zero, with the
   crossing found on the field itself, one layer after another, and each piece gets one colour.
-- **Paint only** (straight-edged patterns on a whole model, or with smooth borders off): the geometry is not changed. CamoMesh
+  The straight-edged patterns (Digital, Urban blocks, Splinter, Pebble) have fields that jump at
+  their edges instead: each crossing is found by halving the edge, the faces go down to the *paint
+  detail* where the colour changes so that corners stay sharp, and a patch of one colour smaller than
+  a quarter of the *smallest feature* squared, far too thin to print, takes the colour round it.
+- **Paint only** (with smooth borders off): the geometry is not changed. CamoMesh
   builds the trees adaptively: triangles are split until they are no bigger than the *smallest
   feature*, then further only where the colour changes, down to the *paint detail* size, and uniform
   branches are merged again. A split tree can only cut at edge midpoints, so borders are fine steps.

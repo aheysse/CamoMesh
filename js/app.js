@@ -12,7 +12,7 @@ import { COMBOS, EXTRA_ORDER, SOURCE_LABELS, comboColor } from './combos.js';
 import { startHelpers } from './paintpool.js';
 import { planFilaments, lineOfPreset } from './core/projectfil.js';
 
-const VERSION = '1.15.0';
+const VERSION = '1.16.0';
 const STORE = 'camomesh.settings.v1';
 const $ = (id) => document.getElementById(id);
 const fmtInt = (n) => Math.round(n).toLocaleString('en-US').replace(/,/g, ' ');
@@ -917,10 +917,6 @@ function updateNotes() {
   $('opt-recut').checked = state.settings.recut !== false;
   $('opt-recut-preview').checked = !!state.settings.recutPreview;
   $('opt-recut-preview').disabled = state.settings.recut === false;
-  const rn = $('recut-note');
-  const straight = state.settings.mode === 'whole' && PATTERN_BY_ID[state.settings.pattern].crisp && state.settings.recut !== false;
-  rn.hidden = !straight;
-  if (straight) rn.textContent = `${PATTERN_BY_ID[state.settings.pattern].name} has straight edges, so on a whole model it is painted without cutting.`;
   const orientable = state.loaded && !state.exporting && !(state.kind === '3mf' && state.target === 'project');
   $('btn-face').disabled = !orientable;
   $('btn-rotate').disabled = !orientable;
