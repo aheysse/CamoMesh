@@ -170,7 +170,9 @@ input[type="range"] { accent-color: var(--accent); width: 100%; }
   border-top: 1px solid var(--line);
 }
 .model-info { color: var(--text); }
-.hud-opts { display: flex; gap: 12px; align-items: center; }
+.hud-opts { display: flex; gap: 6px 12px; align-items: center; flex-wrap: wrap; }
+.hud-scene { display: inline-flex; align-items: center; gap: 5px; }
+.hud-scene select { min-height: 24px; padding: 1px 4px; font-size: 12px; border-radius: 6px; }
 .viewbtns { display: inline-flex; gap: 4px; }
 button.mini { min-height: 24px; padding: 1px 8px; font-size: 12px; border-radius: 6px; }
 .check { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }

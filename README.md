@@ -164,6 +164,13 @@ Pebble in other palettes:
   for a 3MF project, the same project with paint added to the chosen object, keeping plates,
   settings and every other file as they were.
 - **Place on face** and **Rotate** to put the model on the bed the way it will print.
+- **Plate side up:** turns the model over in the 3D view, so the face on the bed, where plate-side
+  paint goes, faces up. Only the view changes, not the export.
+- **Scenes:** a backdrop behind the model, which turns with the view: a studio, woodland, rainforest,
+  grassland, desert, rocky slope, snowfield, city or golden hour. They are photographed panoramas from
+  Poly Haven (CC0), drawn into a cube map. The model's shading doesn't change, so its colours look the
+  same in each. A scene's picture (0.1 to 0.9 MB) loads from the site's own folder the first time it's
+  picked.
 - Light and dark themes; settings can be saved to and loaded from a small JSON file.
 
 ## Getting started
@@ -247,6 +254,7 @@ There is no build step and there are no packages; Node 18 or later runs the tool
 | `js/worker.js` | The web worker that loads, paints and saves models |
 | `js/paintpool.js`, `js/painthelper.js` | Helper workers that share big painting jobs between CPU cores |
 | `js/viewer.js` | The WebGL2 viewer |
+| `js/scenes.js`, `assets/scenes/` | The scenes behind the 3D view: the list, the shader that draws a panorama into a cube map, and the panoramas (Poly Haven, CC0; see [NOTICE.md](NOTICE.md)) |
 | `js/core/` | Patterns, noise, paint encoding, mesh, STL/OBJ, 3MF and ZIP code, shared with the tools |
 | `js/core/recut.js` | Smooth borders: traces and smooths the colour borders and cuts the plate faces along them |
 | `js/core/surfacecut.js` | Smooth borders on a whole model: splits faces finer where colours change and cuts them where each layer begins |

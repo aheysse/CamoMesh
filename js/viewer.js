@@ -2,17 +2,21 @@
 // Copyright (c) 2026 Aaron Heysse
 
 // A small WebGL2 viewer: orbit camera (Z up, like a printer), print bed grid,
-// flat-shaded triangles coloured by filament state. No dependencies.
+// flat-shaded triangles coloured by filament state, and an optional scene behind them
+// (a panorama drawn into a cube map, see scenes.js). No dependencies.
+import { SCENE_VS, SCENE_BY_ID, sceneUrl, PANO_FS, AXES_FS } from './scenes.js';
 
 const MESH_VS = `#version 300 es
 layout(location = 0) in vec3 aPos;
 layout(location = 1) in uint aState;
 uniform mat4 uView, uProj;
+uniform vec3 uFlip;   // (1 when the model is shown upside down, the sums of its y and z bounds)
 flat out uint vState;
 out vec3 vViewPos;
 out vec3 vBary;
 void main() {
-  vec4 vp = uView * vec4(aPos, 1.0);
+  vec3 p = uFlip.x > 0.5 ? vec3(aPos.x, uFlip.y - aPos.y, uFlip.z - aPos.z) : aPos;
+  vec4 vp = uView * vec4(p, 1.0);
   vViewPos = vp.xyz;
   vState = aState;
   int k = gl_VertexID % 3;
@@ -41,6 +45,18 @@ void main() {
     c = mix(c * 0.45, c, e);
   }
   outColor = vec4(c, 1.0);
+}`;
+
+// The scene behind everything: a full-screen triangle that looks up the cube map along each pixel's ray.
+const SKY_FS = `#version 300 es
+precision highp float;
+uniform vec3 uFwd, uRight, uUp;
+uniform vec2 uTan, uPix;
+uniform samplerCube uCube;
+out vec4 outColor;
+void main() {
+  vec2 ndc = gl_FragCoord.xy / uPix * 2.0 - 1.0;
+  outColor = vec4(texture(uCube, normalize(uFwd + uRight * (ndc.x * uTan.x) + uUp * (ndc.y * uTan.y))).rgb, 1.0);
 }`;
 
 const LINE_VS = `#version 300 es
@@ -72,6 +88,15 @@ function compile(gl, vs, fs) {
   return p;
 }
 
+function loadImage(url) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('could not load ' + url));
+    img.src = url;
+  });
+}
+
 // column-major 4x4 helpers
 function perspective(fovy, aspect, near, far) {
   const f = 1 / Math.tan(fovy / 2), nf = 1 / (near - far);
@@ -101,13 +126,18 @@ export class Viewer {
     this.gl = gl;
     this.meshProg = compile(gl, MESH_VS, MESH_FS);
     this.lineProg = compile(gl, LINE_VS, LINE_FS);
-    this.uMesh = Object.fromEntries(['uView', 'uProj', 'uPalette', 'uWire'].map((n) => [n, gl.getUniformLocation(this.meshProg, n)]));
+    this.uMesh = Object.fromEntries(['uView', 'uProj', 'uPalette', 'uWire', 'uFlip'].map((n) => [n, gl.getUniformLocation(this.meshProg, n)]));
     this.uLine = Object.fromEntries(['uView', 'uProj'].map((n) => [n, gl.getUniformLocation(this.lineProg, n)]));
     this.palette = new Float32Array(18 * 3).fill(0.7);
     this.mesh = null;
     this.lines = null;
     this.bedTri = null;
     this.wire = false;
+    this.flip = false;               // show the model upside down, the plate side up
+    this.flipSums = [0, 0];          // ymin + ymax and zmin + zmax of the mesh
+    this.scene = 'plain';
+    this.cube = null;                // the scene's cube map, or null for the theme's background
+    this._sceneSeq = 0;              // the latest setScene call
     this.perspective = true;
     this.target = [0, 0, 10];
     this.dist = 300;
@@ -169,6 +199,13 @@ export class Viewer {
     const gl = this.gl;
     if (this.mesh) { gl.deleteBuffer(this.mesh.pb); gl.deleteBuffer(this.mesh.sb); gl.deleteVertexArray(this.mesh.vao); }
     const n = positions.length / 9;
+    let y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (let i = 0; i < positions.length; i += 3) {
+      const y = positions[i + 1], z = positions[i + 2];
+      if (y < y0) y0 = y; if (y > y1) y1 = y;
+      if (z < z0) z0 = z; if (z > z1) z1 = z;
+    }
+    this.flipSums = n ? [y0 + y1, z0 + z1] : [0, 0];
     const sv = new Uint8Array(n * 3);
     for (let i = 0; i < n; i++) { const s = states ? states[i] : 0; sv[i * 3] = s; sv[i * 3 + 1] = s; sv[i * 3 + 2] = s; }
     const vao = gl.createVertexArray();
@@ -195,6 +232,102 @@ export class Viewer {
       this.palette[i * 3 + 2] = parseInt(h.slice(5, 7), 16) / 255;
     }
     this.requestRender();
+  }
+
+  /** Show the model turned over (180 degrees about the bed's X axis), plate side up. The view only. */
+  setFlip(on) {
+    this.flip = !!on;
+    this.requestRender();
+  }
+
+  /**
+   * Put a scene from scenes.js behind the model, or 'plain' for the theme's background. A photo scene
+   * loads its panorama and draws it into a cube map; the old scene stays until the new one is ready.
+   * Resolves to true once it shows, false if it can't (the background is then plain), or null if a later
+   * call replaced it.
+   */
+  async setScene(id) {
+    const gl = this.gl, s = SCENE_BY_ID[id];
+    const seq = ++this._sceneSeq;
+    const show = (cube, name) => {
+      if (this.cube) gl.deleteTexture(this.cube);
+      this.cube = cube;
+      this.scene = name;
+      this.requestRender();
+    };
+    if (!s || !(s.file || s.axes)) { show(null, 'plain'); return !!s; }
+    if (id === this.scene && this.cube) return true;
+    try {
+      const img = s.file ? await loadImage(sceneUrl(s)) : null;
+      if (seq !== this._sceneSeq) return null;
+      show(this._drawCube(s, img), id);
+      return true;
+    } catch (err) {
+      console.warn('CamoMesh: the scene could not be shown', err);
+      if (seq !== this._sceneSeq) return null;
+      show(null, 'plain');
+      return false;
+    }
+  }
+
+  /** The scene's cube map: its panorama (or the axes check) drawn into each face. */
+  _drawCube(s, img) {
+    const gl = this.gl;
+    if (!this.skyProg) {
+      this.skyProg = compile(gl, SCENE_VS, SKY_FS);
+      this.uSky = Object.fromEntries(['uFwd', 'uRight', 'uUp', 'uTan', 'uPix', 'uCube'].map((n) => [n, gl.getUniformLocation(this.skyProg, n)]));
+      this.emptyVao = gl.createVertexArray();
+    }
+    const prog = s.axes ? (this.axesProg ||= compile(gl, SCENE_VS, AXES_FS)) : (this.panoProg ||= compile(gl, SCENE_VS, PANO_FS));
+    const at = (n) => gl.getUniformLocation(prog, n);
+    let pano = null;
+    if (img) {
+      pano = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, pano);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);         // round the horizon
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    }
+    const size = Math.min(1024, gl.getParameter(gl.MAX_CUBE_MAP_TEXTURE_SIZE));
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_CUBE_MAP, tex);
+    gl.texStorage2D(gl.TEXTURE_CUBE_MAP, 1, gl.RGBA8, size, size);
+    for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_CUBE_MAP, p, gl.LINEAR);
+    for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) gl.texParameteri(gl.TEXTURE_CUBE_MAP, p, gl.CLAMP_TO_EDGE);
+    const fb = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+    gl.useProgram(prog);
+    gl.uniform1f(at('uSize'), size);
+    gl.uniform1f(at('uTurn'), (s.turn || 0) * Math.PI / 180);
+    gl.uniform1f(at('uLods'), img ? Math.floor(Math.log2(Math.max(img.width, img.height))) : 0);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, pano);
+    gl.uniform1i(at('uPano'), 0);
+    gl.viewport(0, 0, size, size);
+    gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
+    gl.bindVertexArray(this.emptyVao);
+    try {
+      for (let face = 0; face < 6; face++) {
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_CUBE_MAP_POSITIVE_X + face, tex, 0);
+        if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new Error('cube face not drawable');
+        gl.uniform1i(at('uFace'), face);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      }
+    } catch (err) {
+      gl.deleteTexture(tex);
+      throw err;
+    } finally {
+      gl.bindVertexArray(null);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.deleteFramebuffer(fb);
+      if (pano) gl.deleteTexture(pano);
+    }
+    return tex;
   }
 
   fit(size, keepAngles = false) {
@@ -238,8 +371,9 @@ export class Viewer {
     const bg = this.theme.bg;
     gl.clearColor(bg[0], bg[1], bg[2], 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    const { view, proj, eye, w, h } = this._matrices();
+    if (this.cube) this._drawSky(eye, w, h, W, H);
     gl.enable(gl.DEPTH_TEST);
-    const { view, proj, eye } = this._matrices();
     const below = eye[2] < 0;                      // looking up through the bed: hide it
     gl.useProgram(this.lineProg);
     gl.uniformMatrix4fv(this.uLine.uView, false, view);
@@ -258,14 +392,46 @@ export class Viewer {
       gl.uniformMatrix4fv(this.uMesh.uProj, false, proj);
       gl.uniform3fv(this.uMesh.uPalette, this.palette);
       gl.uniform1f(this.uMesh.uWire, this.wire ? 1 : 0);
+      gl.uniform3f(this.uMesh.uFlip, this.flip ? 1 : 0, this.flipSums[0], this.flipSums[1]);
       gl.bindVertexArray(this.mesh.vao);
       gl.drawArrays(gl.TRIANGLES, 0, this.mesh.count);
     }
     gl.bindVertexArray(null);
   }
 
-  /** World-space ray through a client point. */
+  /** The scene, seen along the camera's rays. Always with perspective: ortho rays are all parallel. */
+  _drawSky(eye, w, h, W, H) {
+    const gl = this.gl, t = this.target;
+    let fx = t[0] - eye[0], fy = t[1] - eye[1], fz = t[2] - eye[2];
+    const fl = Math.hypot(fx, fy, fz); fx /= fl; fy /= fl; fz /= fl;
+    let rx = fy, ry = -fx;                                         // forward x up (0, 0, 1)
+    const rl = Math.hypot(rx, ry) || 1; rx /= rl; ry /= rl;
+    const ux = ry * fz, uy = -rx * fz, uz = rx * fy - ry * fx;     // right x forward
+    const th = Math.tan(this.fov / 2);
+    gl.disable(gl.DEPTH_TEST); gl.depthMask(false);
+    gl.useProgram(this.skyProg);
+    gl.uniform3f(this.uSky.uFwd, fx, fy, fz);
+    gl.uniform3f(this.uSky.uRight, rx, ry, 0);
+    gl.uniform3f(this.uSky.uUp, ux, uy, uz);
+    gl.uniform2f(this.uSky.uTan, th * w / h, th);
+    gl.uniform2f(this.uSky.uPix, W, H);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_CUBE_MAP, this.cube);
+    gl.uniform1i(this.uSky.uCube, 0);
+    gl.bindVertexArray(this.emptyVao);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.depthMask(true);
+  }
+
+  /** The ray through a client point, in the mesh's own coordinates (undoing the flip, if it's on). */
   ray(clientX, clientY) {
+    const r = this._worldRay(clientX, clientY);
+    if (!this.flip) return r;
+    const [sy, sz] = this.flipSums;
+    return { o: [r.o[0], sy - r.o[1], sz - r.o[2]], d: [r.d[0], -r.d[1], -r.d[2]] };
+  }
+
+  _worldRay(clientX, clientY) {
     const r = this.canvas.getBoundingClientRect();
     const { eye, w, h } = this._matrices();
     const nx = ((clientX - r.left) / w) * 2 - 1, ny = 1 - ((clientY - r.top) / h) * 2;

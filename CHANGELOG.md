@@ -2,6 +2,20 @@
 
 All notable changes to CamoMesh are recorded here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.18.0 (2026-12-15)
+
+- **Scenes**: *Scene*, under the 3D view, puts a backdrop behind the model: Studio, Woodland,
+  Rainforest, Grassland, Desert, Rocky slope, Snowfield, City or Golden hour. Each is a photographed
+  panorama from Poly Haven (CC0), drawn into a cube map, so it turns with the view. The model's
+  shading is unchanged, so its colours look the same in every scene. A scene's picture (0.1 to
+  0.9 MB) loads from the site's own folder the first time it's picked, and the choice is kept for the
+  next visit, like the theme.
+- **Plate side up**: a checkbox next to *Wireframe* turns the model over in the view, so the side on
+  the bed, where plate-side paint goes, faces up. Only the view changes: the export, *Place on face*
+  and *Rotate* work as before, and clicking a face still picks the one under the pointer. With it
+  ticked, the first plate-side preview no longer switches to the view from below. It is kept for the
+  next visit too.
+
 ## 1.17.0 (2026-12-15)
 
 - **SUNLU palette cards**: *Palettes from* has a new entry, *SUNLU PLA Matte + PLA+*, with 4 to 7

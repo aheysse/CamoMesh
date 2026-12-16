@@ -11,8 +11,9 @@ import { FILAMENT_LINES, LINE_BY_ID } from './filaments.js';
 import { COMBOS, EXTRA_ORDER, SOURCE_LABELS, comboColor } from './combos.js';
 import { startHelpers } from './paintpool.js';
 import { planFilaments, lineOfPreset } from './core/projectfil.js';
+import { SCENES, SCENE_BY_ID } from './scenes.js';
 
-const VERSION = '1.17.0';
+const VERSION = '1.18.0';
 const STORE = 'camomesh.settings.v1';
 const $ = (id) => document.getElementById(id);
 const fmtInt = (n) => Math.round(n).toLocaleString('en-US').replace(/,/g, ' ');
@@ -1209,8 +1210,10 @@ function applyPreview(m) {
   if (viewer) viewer.setMesh(m.positions, m.states);
   if (viewer && state.settings.mode === 'plate' && !shownPlateSide) {
     shownPlateSide = true;                // the paint is underneath: look at it once
-    viewer.setView('below');
-    toast('Showing the plate side from below. Use Above and Below to switch.');
+    if (!viewer.flip) {                   // (with Plate side up, it's already on top)
+      viewer.setView('below');
+      toast('Showing the plate side from below. Use Above and Below to switch, or tick Plate side up.');
+    }
   }
   state.lastStats = m.stats;
   updateShares();
@@ -1364,6 +1367,31 @@ for (const b of document.querySelectorAll('[data-view]')) b.addEventListener('cl
 $('opt-wire').addEventListener('change', () => { if (viewer) { viewer.wire = $('opt-wire').checked; viewer.requestRender(); } });
 $('opt-persp').addEventListener('change', () => { if (viewer) { viewer.perspective = $('opt-persp').checked; viewer.requestRender(); } });
 
+// Plate side up and the scene are view settings: kept on this computer like the theme, not in the
+// pattern settings (Save settings, Reset).
+$('opt-flip').addEventListener('change', () => {
+  const on = $('opt-flip').checked;
+  if (viewer) {
+    viewer.setFlip(on);
+    if (on && viewer.el < 0) viewer.setView('above');   // looking up from below would show the top
+  }
+  try { localStorage.setItem('camomesh.flip', on ? '1' : '0'); } catch { /* ignore */ }
+});
+const sceneSelect = $('opt-scene');
+for (const s of SCENES) sceneSelect.append(new Option(s.name, s.id));
+/** Show a scene (its panorama loads the first time); keep: remember it for the next visit. */
+async function setScene(id, keep = true) {
+  if (!SCENE_BY_ID[id]) id = 'plain';
+  if (![...sceneSelect.options].some((o) => o.value === id)) sceneSelect.append(new Option(SCENE_BY_ID[id].name, id));
+  sceneSelect.value = id;
+  if (keep) try { localStorage.setItem('camomesh.scene', id); } catch { /* ignore */ }
+  if (viewer && (await viewer.setScene(id)) === false) {
+    toast('That scene could not be shown, so the background stays plain.', 'warn');
+    if (sceneSelect.value === id) sceneSelect.value = 'plain';
+  }
+}
+sceneSelect.addEventListener('change', () => setScene(sceneSelect.value));
+
 $('btn-help').addEventListener('click', () => $('dlg-help').showModal());
 $('btn-about').addEventListener('click', () => $('dlg-about').showModal());
 for (const d of document.querySelectorAll('dialog')) {
@@ -1430,6 +1458,15 @@ $('version').textContent = 'v' + VERSION;
 let theme = null;
 try { theme = localStorage.getItem('camomesh.theme'); } catch { /* ignore */ }
 setTheme(theme ? theme === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches);
+{
+  let scene = null, flip = null;
+  try { scene = localStorage.getItem('camomesh.scene'); flip = localStorage.getItem('camomesh.flip'); } catch { /* ignore */ }
+  const asked = new URLSearchParams(location.search).get('scene');   // ?scene=axes checks the cube map
+  if (asked && SCENE_BY_ID[asked]) setScene(asked, false);
+  else setScene(scene || 'plain', false);
+  $('opt-flip').checked = flip === '1';
+  if (viewer) viewer.setFlip(flip === '1');
+}
 restore();
 buildGallery();
 refreshThumb();                                    // the chosen pattern's tile in the colours in use

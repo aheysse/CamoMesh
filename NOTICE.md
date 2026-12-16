@@ -2,7 +2,8 @@
 
 CamoMesh is licensed under the PolyForm Noncommercial License 1.0.0 with two additional terms (see
 [LICENSE](LICENSE)). It contains no third-party code: the ZIP, 3MF, STL and OBJ handling, the noise,
-the patterns, the WebGL viewer and the sample models were all written for this project.
+the patterns, the WebGL viewer and the sample models were all written for this project. The scene
+photographs are the only third-party content (see below).
 
 ## Data from other sources
 
@@ -16,6 +17,25 @@ the patterns, the WebGL viewer and the sample models were all written for this p
   product pages for PLA Matte, PLA+, PLA+ 2.0 and PETG (SUNLU publishes no TD values).
 - These are the makers' published colour values. Colours on a screen are approximate.
 
+## Scene photographs
+
+The scenes behind the 3D view (`assets/scenes/`) are panoramas from [Poly Haven](https://polyhaven.com),
+which releases all its assets under [CC0](https://creativecommons.org/publicdomain/zero/1.0/) (public
+domain). Each file is Poly Haven's tonemapped JPEG of the panorama, shrunk to 2048 × 1024. Poly Haven
+asks for no credit, but it is given here gladly:
+
+| File | Panorama | Photographed by |
+| --- | --- | --- |
+| `studio_small_08.jpg` | [Studio Small 08](https://polyhaven.com/a/studio_small_08) | Sergej Majboroda |
+| `forest_slope.jpg` | [Forest Slope](https://polyhaven.com/a/forest_slope) | Andreas Mischok |
+| `rainforest_trail.jpg` | [Rainforest Trail](https://polyhaven.com/a/rainforest_trail) | Dimitrios Savva and Jarod Guest |
+| `meadow_2.jpg` | [Meadow 2](https://polyhaven.com/a/meadow_2) | Sergej Majboroda |
+| `goegap.jpg` | [Goegap](https://polyhaven.com/a/goegap) | Greg Zaal |
+| `kloppenheim_06.jpg` | [Kloppenheim 06](https://polyhaven.com/a/kloppenheim_06) | Greg Zaal |
+| `snowy_field.jpg` | [Snowy Field](https://polyhaven.com/a/snowy_field) | Andreas Mischok |
+| `urban_street_01.jpg` | [Urban Street 01](https://polyhaven.com/a/urban_street_01) | Andreas Mischok |
+| `spruit_sunrise.jpg` | [Spruit Sunrise](https://polyhaven.com/a/spruit_sunrise) | Greg Zaal |
+
 ## Methods
 
 - Gradient noise follows the well-known lattice gradient-noise method introduced by Ken Perlin; the
@@ -28,9 +48,9 @@ the patterns, the WebGL viewer and the sample models were all written for this p
 
 ## Trademarks
 
-Bambu Lab, Bambu Studio, Polymaker, Panchroma, PolyLite, SUNLU, OrcaSlicer and PrusaSlicer are
-trademarks of their respective owners. They are named only to describe compatibility and colours. CamoMesh is
-not affiliated with, sponsored by or endorsed by any of them.
+Bambu Lab, Bambu Studio, Polymaker, Panchroma, PolyLite, SUNLU, OrcaSlicer, PrusaSlicer and Poly Haven are
+trademarks of their respective owners. They are named only to describe compatibility, colours and the
+source of the scene photographs. CamoMesh is not affiliated with, sponsored by or endorsed by any of them.
 
 The camouflage patterns are original procedural designs. Their names describe general styles and are
 not the names of official, proprietary or trademarked camouflage patterns; no existing pattern
