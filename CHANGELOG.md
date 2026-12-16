@@ -2,6 +2,15 @@
 
 All notable changes to CamoMesh are recorded here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.19.0 (2026-12-15)
+
+- **Buy links**: every colour that is a real filament (from a palette card or the filament picker)
+  has a *Buy* link under it, which opens that filament in its maker's shop in a new tab. Bambu Lab's
+  and Polymaker's US stores open with the colour chosen; 9 Bambu Lab PETG Matte colours and 2
+  PolyLite PLA colours the stores didn't list open the line's page, as do SUNLU's colours, whose shop
+  has no per-colour links. Bambu Lab PLA Lite isn't sold in the US store, so it has no link. The links
+  are plain, with no affiliate or tracking tags, and nothing is sent until one is clicked.
+
 ## 1.18.0 (2026-12-15)
 
 - **Scenes**: *Scene*, under the 3D view, puts a backdrop behind the model: Studio, Woodland,

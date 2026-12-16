@@ -310,6 +310,9 @@ button.mini { min-height: 24px; padding: 1px 8px; font-size: 12px; border-radius
 .crow select { padding: 2px 4px; }
 .crow .remove { grid-column: 4; justify-self: end; font-size: 12px; font-weight: 500; margin-top: -4px; }
 .crow.removable .share { grid-column: 2 / 4; }
+.crow .buy { grid-column: 2 / -1; justify-self: start; margin-top: -4px; font-size: 11.5px; color: var(--accent); text-decoration: none; }
+.crow .buy:hover, .crow .buy:focus-visible { text-decoration: underline; }
+.crow .buy::after { content: " \2197"; }
 .color-actions { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
 button.addcolor { flex: 1; border-style: dashed; color: var(--accent); font-weight: 600; }
 .color-actions .link { font-size: 12.5px; font-weight: 500; }

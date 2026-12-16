@@ -18,6 +18,7 @@ import { prepare, runTask } from '../js/core/tasks.js';
 import { writeSTL, parseSTL } from '../js/core/stl.js';
 import { planFilaments, applyFilamentPlan, presetMatches, codeStates, lineOfPreset, setColourDepth } from '../js/core/projectfil.js';
 import { LINE_BY_ID, FILAMENT_LINES } from '../js/filaments.js';
+import { SHOPS, buyLink } from '../js/shops.js';
 
 const args = process.argv.slice(2);
 const outdir = args[0] && !args[0].startsWith('--') ? args.shift() : 'tools/out';
@@ -299,6 +300,20 @@ for (const [name, mesh, pattern, extra, mode] of [
   const planS = planFilaments(fil, 0, 1, cols.map((c) => ({ ...c, line: sunlu })), own);
   check(planS.changes.length === 4 && planS.changes.every((c) => c.material === 'other' && c.line === sunlu),
     `SUNLU colours in a Bambu project: ${JSON.stringify(planS.changes.map((c) => [c.kind, c.material, c.line && c.line.id]))}`);
+  // buy links: each is a known line's https page, each colour one of that line's, each variant plain
+  // digits, and nothing else in the link (no affiliate, referral or tracking parameters)
+  let links = 0;
+  for (const [id, s] of Object.entries(SHOPS)) {
+    const line = LINE_BY_ID[id];
+    check(line && /^https:\/\/[^?#\s]+$/.test(s.url), `shop for ${id}: ${s.url}`);
+    for (const [name, v] of Object.entries(s.colors || {})) {
+      links++;
+      check(line && line.colors.some((c) => c[0] === name) && /^\d{10,19}$/.test(v) && ['id', 'variant'].includes(s.param)
+        && buyLink(id, name) === `${s.url}?${s.param}=${v}`, `buy link for ${id} ${name}: ${buyLink(id, name)}`);
+    }
+    for (const [name] of line ? line.colors : []) check(buyLink(id, name).startsWith(s.url), `buy link for ${id} ${name}`);
+  }
+  check(links > 200 && buyLink('bambu-pla-lite', 'Black') === null && buyLink('no-such-line', 'Black') === null, `buy links: ${links} colours`);
   // the plate side's colour depth, listed as changed from the process preset like Bambu Studio does
   const pd = { bottom_color_penetration_layers: '3', different_settings_to_system: ['brim_type;wall_loops', '', 'm'] };
   check(setColourDepth(pd, 2) && pd.bottom_color_penetration_layers === '2' && pd.different_settings_to_system[0] === 'bottom_color_penetration_layers;brim_type;wall_loops',

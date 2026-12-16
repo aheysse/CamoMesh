@@ -17,6 +17,14 @@ photographs are the only third-party content (see below).
   product pages for PLA Matte, PLA+, PLA+ 2.0 and PETG (SUNLU publishes no TD values).
 - These are the makers' published colour values. Colours on a screen are approximate.
 
+## Shop links
+
+`js/shops.js` links each filament colour to its maker's shop: the product pages of Bambu Lab's US store
+(us.store.bambulab.com) and Polymaker's US store (shop.polymaker.com), with each colour's variant as
+the store lists it, and SUNLU's product pages (www.sunlu.com). They were read from those pages on
+15 December 2026. They are plain links with no affiliate, referral or tracking parameters; CamoMesh
+earns nothing from them.
+
 ## Scene photographs
 
 The scenes behind the 3D view (`assets/scenes/`) are panoramas from [Poly Haven](https://polyhaven.com),

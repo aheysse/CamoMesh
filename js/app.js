@@ -12,8 +12,9 @@ import { COMBOS, EXTRA_ORDER, SOURCE_LABELS, comboColor } from './combos.js';
 import { startHelpers } from './paintpool.js';
 import { planFilaments, lineOfPreset } from './core/projectfil.js';
 import { SCENES, SCENE_BY_ID } from './scenes.js';
+import { buyLink } from './shops.js';
 
-const VERSION = '1.18.0';
+const VERSION = '1.19.0';
 const STORE = 'camomesh.settings.v1';
 const $ = (id) => document.getElementById(id);
 const fmtInt = (n) => Math.round(n).toLocaleString('en-US').replace(/,/g, ' ');
@@ -349,19 +350,34 @@ function renderColors() {
       });
       share.after(rm);
     }
+    // a real filament links to its maker's shop: a plain link, opened in a new tab
+    const buy = c.filament && buyLink(c.filament.line, c.filament.name);
+    if (buy) {
+      const line = LINE_BY_ID[c.filament.line];
+      const a = document.createElement('a');
+      a.className = 'buy';
+      a.href = buy;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.textContent = `Buy ${line.brand} ${line.line}`;
+      a.title = `${line.brand} ${line.line} ${c.filament.name}: opens the maker's shop in a new tab`;
+      row.append(a);
+    }
+    const dropBuy = () => { const a = row.querySelector('.buy'); if (a) a.remove(); };
     box.append(row);
 
     pick.addEventListener('input', () => {
       c.hex = pick.value;
       c.target = c.hex;                     // the colour the user wants, for later matching
       delete c.filament;                    // a custom colour is no longer a known filament
+      dropBuy();
       sw.style.background = c.hex;
       if (c.auto) { c.name = nearestColorName(c.hex); name.value = c.name; }
       renderPalettes();
       updatePalette(); refreshThumb(); persist();
     });
     pick.addEventListener('change', () => changed({ repaint: false }));
-    name.addEventListener('input', () => { c.name = name.value; c.auto = false; delete c.filament; persist(); });
+    name.addEventListener('input', () => { c.name = name.value; c.auto = false; delete c.filament; dropBuy(); persist(); });
     range.addEventListener('input', () => { c.amount = +range.value; showAmt(); changed(); refreshThumb(); });
     slot.addEventListener('change', () => { c.slot = +slot.value; share.dataset.slot = slot.value; updatePalette(); updateNotes(); changed(); });
   });

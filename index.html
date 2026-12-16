@@ -18,7 +18,7 @@
     <a class="brand" href="./">
       <img src="assets/icon.svg" alt="" width="30" height="30">
       <span class="brand-name">CamoMesh</span>
-      <span class="brand-ver" id="version">v1.18.0</span>
+      <span class="brand-ver" id="version">v1.19.0</span>
     </a>
     <span class="tagline">Camouflage paint for multi-colour 3D prints</span>
     <nav class="actions" aria-label="Page actions">
@@ -219,6 +219,7 @@
       <li>The <b>reset buttons</b> next to the size and layout settings put one setting back to its default.</li>
       <li><b>Projects:</b> painting into a Bambu Studio or OrcaSlicer project sets the camo colours on its filaments. A filament that only this object uses is recoloured; one that other objects use is left alone, and that colour gets a new filament, copied from one of the same material where the project has one.</li>
       <li><i>Layout</i> picks a different arrangement of the same pattern; the dice gives a random one.</li>
+      <li><b>Buy</b> under a filament colour opens that filament in its maker's shop: Bambu Lab's and Polymaker's US stores with the colour chosen, and SUNLU's product page.</li>
       <li><b>Under the 3D view</b>, <i>Plate side up</i> turns the model over so the side on the bed faces up, and <i>Scene</i> puts a photographed backdrop behind it: a studio, woodland, rainforest, grassland, desert, rocky slope, snowfield, city or golden hour. Neither changes the export, and the model's colours look the same in every scene.</li>
     </ul>
   </dialog>
@@ -226,7 +227,7 @@
   <dialog id="dlg-about" class="dialog" aria-labelledby="about-title">
     <form method="dialog" class="dialog-close"><button aria-label="Close">×</button></form>
     <h2 id="about-title">About CamoMesh</h2>
-    <p><b>Privacy.</b> CamoMesh is a static web page. Your model is read, painted and saved by code running in your browser, and is never uploaded. The page sets a Content Security Policy that forbids it from connecting to any server, and it uses no cookies, analytics, web fonts or third-party scripts. Your last settings are kept in your browser's local storage so they are there next time.</p>
+    <p><b>Privacy.</b> CamoMesh is a static web page. Your model is read, painted and saved by code running in your browser, and is never uploaded. The page sets a Content Security Policy that forbids it from connecting to any server, and it uses no cookies, analytics, web fonts or third-party scripts. A <i>Buy</i> link under a filament colour opens its maker's shop in a new tab; nothing is sent anywhere until you click one, and the links carry no affiliate or tracking tags. Your last settings are kept in your browser's local storage so they are there next time.</p>
     <p><b>Patterns.</b> Every pattern is an original procedural design generated from seeded noise. The names describe general styles; they are not the names of any official, proprietary or trademarked camouflage, and no existing pattern artwork is used.</p>
     <p><b>How the paint works.</b> The model's shape is not changed. Each triangle stores a small tree of sub-triangles with a filament number, the same data the slicers' own colour painting tool saves. With <i>Smooth borders</i>, the plate face is first cut into new triangles along the colour borders, and each of them gets one colour.</p>
     <p><b>Scenes.</b> The scenes behind the 3D view are panoramas from Poly Haven (polyhaven.com), placed in the public domain (CC0) by their photographers, Sergej Majboroda, Andreas Mischok, Dimitrios Savva, Jarod Guest and Greg Zaal. Each loads from this site's own folder the first time it is picked.</p>

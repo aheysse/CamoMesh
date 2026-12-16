@@ -10,6 +10,8 @@ such as the top of a lid printed upside down) or the whole model.
 **Nothing is uploaded.** The page is static files: the model is read, painted and saved by JavaScript
 running on your own computer, and the page's Content Security Policy forbids it from connecting to
 any server (`connect-src 'none'`). There are no dependencies, CDNs, web fonts, cookies or analytics.
+The *Buy* links under filament colours are plain links to the makers' shops: nothing is sent until
+one is clicked, and they carry no affiliate or tracking tags.
 
 ## Contents
 
@@ -155,6 +157,9 @@ Pebble in other palettes:
   PLA Tough+, PLA Wood, PETG HF, PETG Matte, PETG Basic and ASA; Polymaker Panchroma Matte, Panchroma PLA,
   Panchroma Satin and PolyLite PLA; SUNLU PLA Matte, PLA+, PLA+ 2.0 and PETG). Click a colour swatch to
   pick any of them by hand.
+- **Buy links:** every colour that is a real filament links to it in its maker's shop, opened in a
+  new tab: Bambu Lab's and Polymaker's US stores with that colour chosen (where the store lists it),
+  and SUNLU's product pages. Bambu Lab PLA Lite isn't sold in the US store, so it has none.
 - **Sample models, made in code:** box lid and hex coaster (painted on the plate side), and a
   rounded cube, sphere, dome, can, torus, ribbed grip and a lumpy rock (painted all over). Pick one
   on the start screen or from the *Sample models* menu; it switches to the right painting mode.
@@ -260,6 +265,7 @@ There is no build step and there are no packages; Node 18 or later runs the tool
 | `js/core/surfacecut.js` | Smooth borders on a whole model: splits faces finer where colours change and cuts them where each layer begins |
 | `js/core/projectfil.js` | Sets up a project's filaments for the camo colours (recolour, reuse or add) |
 | `js/combos.js`, `js/filaments.js` | Ready-made palettes and filament colours (`filaments.js` is generated) |
+| `js/shops.js` | Where to buy each filament colour: the product pages, and each colour's variant where the store lists it |
 | `js/samples.js` | The sample models |
 | `tools/` | Development server, self-test and checking tools; not needed to host the site |
 | `docs/samples/` | The sample pictures in this README, made by `tools/render-samples.mjs` |
